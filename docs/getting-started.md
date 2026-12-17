@@ -160,7 +160,8 @@ An editor's own `[labels]` win over it. See [Labels](labels.md).
 The repository has a demo of everything described here:
 
 ```sh
-git clone <the repository>
+git clone https://github.com/<owner>/ednawiz.git   # the address is in the package.json of the package
+cd ednawiz
 npm install
 npm start        # http://localhost:4200
 ```

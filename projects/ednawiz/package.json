@@ -4,6 +4,14 @@
   "description": "A visual HTML editor for Angular: a page builder and a rich text editor, built only on permissively licensed code.",
   "license": "MIT",
   "author": "Doctor Insurance One",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DoctorInsuranceOne/ednawiz.git"
+  },
+  "homepage": "https://github.com/DoctorInsuranceOne/ednawiz#readme",
+  "bugs": {
+    "url": "https://github.com/DoctorInsuranceOne/ednawiz/issues"
+  },
   "keywords": [
     "angular",
     "wysiwyg",
