@@ -1,0 +1,141 @@
+<h2 class="edna-settings__name">{{ name()(component()) }}</h2>
+@if (note(); as note) {
+  <p class="edna-settings__note" role="status">{{ word(note) }}</p>
+}
+@for (group of groups(); track group.id) {
+  <section class="edna-settings__group" [attr.data-group]="group.id">
+    <h3>{{ say()('page.sets.' + group.id, group.label) }}</h3>
+    @for (each of group.settings; track each.setting.id) {
+      @let setting = each.setting;
+      <div class="edna-settings__one" [attr.data-setting]="setting.id">
+        @switch (setting.control) {
+          @case ('choice') {
+            <label>
+              <span>{{ say()('page.set.' + setting.id, setting.label) }}</span>
+              <select #box class="edna-input" (change)="set(setting, box.value)">
+                @if (!known(setting, each.value)) {
+                  <option [value]="each.value" selected>{{ each.value || '—' }}</option>
+                }
+                @for (option of setting.options; track option.value) {
+                  <option [value]="option.value" [selected]="option.value === each.value">
+                    {{ optionLabel(setting, option) }}
+                  </option>
+                }
+              </select>
+            </label>
+          }
+          @case ('color') {
+            <div class="edna-settings__row">
+              <span>{{ say()('page.set.' + setting.id, setting.label) }}</span>
+              <edna-popover
+                #pop
+                [label]="say()('page.set.' + setting.id, setting.label)"
+                [icon]="icons.fill"
+                [color]="each.value || null"
+              >
+                @if (pop.opened()) {
+                  <edna-swatches
+                    [colors]="setup().colors"
+                    [value]="each.value"
+                    [none]="word('page.noColor')"
+                    [any]="word('page.otherColor')"
+                    (pick)="set(setting, $event ?? ''); pop.close()"
+                  />
+                }
+              </edna-popover>
+            </div>
+          }
+          @case ('switch') {
+            <label class="edna-settings__row">
+              <span>{{ say()('page.set.' + setting.id, setting.label) }}</span>
+              <input
+                #box
+                type="checkbox"
+                [checked]="!!each.value"
+                (change)="set(setting, box.checked ? 'yes' : '')"
+              />
+            </label>
+          }
+          @case ('picture') {
+            <div class="edna-settings__picture">
+              <span>{{ say()('page.set.' + setting.id, setting.label) }}</span>
+              <div class="edna-settings__row">
+                <button type="button" class="edna-button" (click)="file.click()">
+                  {{ word('page.choose') }}
+                </button>
+                @if (setup().pictures.library) {
+                  <button
+                    type="button"
+                    class="edna-button"
+                    data-library="open"
+                    (click)="fromLibrary(setting)"
+                  >
+                    {{ say()('pictures.open', 'From your pictures') }}
+                  </button>
+                }
+                @if (setting.id !== 'picture' && each.value) {
+                  <button type="button" class="edna-button" (click)="set(setting, '')">
+                    {{ word('page.noPicture') }}
+                  </button>
+                }
+              </div>
+              <input #file type="file" hidden [accept]="accept()" (change)="take(setting, file)" />
+              <label>
+                <span>{{ word('page.address') }}</span>
+                <input
+                  #box
+                  class="edna-input"
+                  type="url"
+                  autocomplete="off"
+                  [value]="each.value.startsWith('data:') ? '' : each.value"
+                  (change)="setPicture(setting, box.value)"
+                />
+              </label>
+            </div>
+          }
+          @case ('lines') {
+            <label>
+              <span>{{ say()('page.set.' + setting.id, setting.label) }}</span>
+              <textarea
+                #box
+                class="edna-input edna-settings__lines"
+                [value]="each.value"
+                (change)="set(setting, box.value)"
+              ></textarea>
+            </label>
+          }
+          @default {
+            <label>
+              <span>{{ say()('page.set.' + setting.id, setting.label) }}</span>
+              <input
+                #box
+                class="edna-input"
+                autocomplete="off"
+                [value]="each.value"
+                [placeholder]="each.usual"
+                (change)="set(setting, box.value); box.value = each.value"
+              />
+            </label>
+          }
+        }
+        @if (each.own && stage().at() > 0) {
+          <button
+            type="button"
+            class="edna-settings__reset"
+            [attr.aria-label]="word('page.reset')"
+            [attr.title]="word('page.reset')"
+            (click)="reset(setting)"
+          >
+            <edna-icon [shapes]="icons.close" [size]="11" />
+          </button>
+        }
+        @if (problem()?.id === setting.id) {
+          <p class="edna-problem" role="alert">{{ problem()?.text }}</p>
+        }
+      </div>
+    }
+  </section>
+}
+@if (setup().pictures.library) {
+  <edna-picture-library [options]="setup().pictures" [say]="say()" (picked)="choose($event)" />
+}

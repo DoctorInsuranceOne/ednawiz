@@ -1,0 +1,102 @@
+import { type AnyExtension, type Editor, type Extensions, createDocument } from '@tiptap/core';
+import { Document } from '@tiptap/extension-document';
+import { HardBreak } from '@tiptap/extension-hard-break';
+import { Paragraph } from '@tiptap/extension-paragraph';
+import { Text } from '@tiptap/extension-text';
+import { Dropcursor, Gapcursor, Placeholder, Selection, UndoRedo } from '@tiptap/extensions';
+import { DOMSerializer } from '@tiptap/pm/model';
+import { EditorState } from '@tiptap/pm/state';
+import { Transform } from '@tiptap/pm/transform';
+import { ɵhexColors as hexColors } from 'ednawiz';
+import { Host, hostOf } from './host';
+import type { EdnaTool } from './part';
+import type { EdnaTextProfile } from './profile';
+
+/**
+ * The order in which formats are nested in the HTML, whatever the order of the parts: a profile that only
+ * moves a button on the toolbar must not change how the same text is written.
+ */
+const NESTING = [
+  'bold',
+  'code',
+  'italic',
+  'strike',
+  'underline',
+  'superscript',
+  'subscript',
+  'textStyle',
+  'color',
+  'fontFamily',
+  'fontSize',
+  'highlight',
+];
+
+function nesting(extension: AnyExtension): number {
+  const at = NESTING.indexOf(extension.name);
+  return at === -1 ? NESTING.length : at;
+}
+
+export interface EdnaEngineOptions {
+  /** Read each time it is drawn, so it may change. */
+  readonly placeholder?: () => string;
+  /** What the text may hold, when it is not any blocks: 'inline*' for the words of a button. */
+  readonly content?: string;
+}
+
+/** Every Tiptap extension a profile needs, each one once. */
+export function textExtensions(
+  profile: EdnaTextProfile,
+  options: EdnaEngineOptions = {},
+): Extensions {
+  const byName = new Map<string, AnyExtension>();
+  for (const part of profile.parts) {
+    for (const extension of part.extensions ?? []) {
+      // Two parts may both need the same one (text size and text colour share a mark).
+      if (!byName.has(extension.name)) byName.set(extension.name, extension);
+    }
+  }
+  return [
+    options.content ? Document.extend({ content: options.content }) : Document,
+    Paragraph,
+    Text,
+    HardBreak,
+    UndoRedo,
+    Dropcursor.configure({ class: 'edna-drop', color: false, width: 2 }),
+    Gapcursor,
+    Selection.configure({ className: 'edna-selection' }),
+    Placeholder.configure({ placeholder: options.placeholder ?? '' }),
+    Host.configure({ parts: profile.parts }),
+    ...[...byName.values()].sort((a, b) => nesting(a) - nesting(b)),
+  ];
+}
+
+/** Every tool of a profile, in order. */
+export function textTools(profile: EdnaTextProfile): EdnaTool[] {
+  return profile.parts.flatMap((part) => part.tools ?? []);
+}
+
+/**
+ * The text as HTML. Colours are written as `#1d4ed8`: browsers rewrite them as `rgb(…)`, which other
+ * programs that read HTML often do not understand.
+ */
+export function textHtml(editor: Editor): string {
+  const page = editor.view.dom.ownerDocument.implementation.createHTMLDocument();
+  const box = page.createElement('div');
+  box.append(
+    DOMSerializer.fromSchema(editor.schema).serializeFragment(editor.state.doc.content, {
+      document: page,
+    }),
+  );
+  for (const part of hostOf(editor).parts) part.write?.(box);
+  for (const each of box.querySelectorAll('[style]')) {
+    each.setAttribute('style', hexColors(each.getAttribute('style') ?? ''));
+  }
+  return box.innerHTML;
+}
+
+/** Opens a text. The history starts again: undo must never bring back the text that was open before. */
+export function openText(editor: Editor, html: string): void {
+  const change = new Transform(createDocument(html, editor.schema));
+  for (const part of hostOf(editor).parts) part.read?.(change, editor);
+  editor.view.updateState(EditorState.create({ doc: change.doc, plugins: editor.state.plugins }));
+}

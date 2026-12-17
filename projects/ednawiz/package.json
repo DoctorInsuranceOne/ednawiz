@@ -1,0 +1,51 @@
+{
+  "name": "ednawiz",
+  "version": "0.1.0",
+  "description": "A visual HTML editor for Angular: a page builder and a rich text editor, built only on permissively licensed code.",
+  "license": "MIT",
+  "author": "Doctor Insurance One",
+  "keywords": [
+    "angular",
+    "wysiwyg",
+    "page-builder",
+    "drag-and-drop",
+    "rich-text",
+    "editor",
+    "html",
+    "tiptap",
+    "grapesjs"
+  ],
+  "peerDependencies": {
+    "@angular/common": ">=21.2.0 <24.0.0",
+    "@angular/core": ">=21.2.0 <24.0.0"
+  },
+  "dependencies": {
+    "@tiptap/core": "^3.35.2",
+    "@tiptap/extension-blockquote": "^3.35.2",
+    "@tiptap/extension-bold": "^3.35.2",
+    "@tiptap/extension-code": "^3.35.2",
+    "@tiptap/extension-code-block": "^3.35.2",
+    "@tiptap/extension-document": "^3.35.2",
+    "@tiptap/extension-hard-break": "^3.35.2",
+    "@tiptap/extension-heading": "^3.35.2",
+    "@tiptap/extension-highlight": "^3.35.2",
+    "@tiptap/extension-horizontal-rule": "^3.35.2",
+    "@tiptap/extension-image": "^3.35.2",
+    "@tiptap/extension-italic": "^3.35.2",
+    "@tiptap/extension-link": "^3.35.2",
+    "@tiptap/extension-list": "^3.35.2",
+    "@tiptap/extension-paragraph": "^3.35.2",
+    "@tiptap/extension-strike": "^3.35.2",
+    "@tiptap/extension-table": "^3.35.2",
+    "@tiptap/extension-text": "^3.35.2",
+    "@tiptap/extension-text-align": "^3.35.2",
+    "@tiptap/extension-text-style": "^3.35.2",
+    "@tiptap/extension-underline": "^3.35.2",
+    "@tiptap/extensions": "^3.35.2",
+    "@tiptap/pm": "^3.35.2",
+    "dompurify": "^3.5.1",
+    "grapesjs": "^0.23.9",
+    "tslib": "^2.3.0"
+  },
+  "sideEffects": false
+}

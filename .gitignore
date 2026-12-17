@@ -1,0 +1,19 @@
+# Built files
+/dist
+/out-tsc
+/coverage
+/.angular
+
+# Packages
+node_modules/
+*.tgz
+
+# The words that must never be in this repository (see tools/check-names.mjs).
+# The list itself is private, so it is never committed.
+/.private-words
+
+# Editors and systems
+.idea/
+.vscode/
+*.log
+.DS_Store

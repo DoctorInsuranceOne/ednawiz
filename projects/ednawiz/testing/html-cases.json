@@ -1,0 +1,836 @@
+[
+  {
+    "name": "bold",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [5, 11]
+      },
+      {
+        "tool": "bold"
+      }
+    ],
+    "expected": "<p>The <strong>garden</strong> opens at nine.</p>"
+  },
+  {
+    "name": "bold and back",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [5, 11]
+      },
+      {
+        "tool": "bold"
+      },
+      {
+        "tool": "bold"
+      }
+    ],
+    "expected": "<p>The garden opens at nine.</p>"
+  },
+  {
+    "name": "every style on one word",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [5, 11]
+      },
+      {
+        "tool": "bold"
+      },
+      {
+        "tool": "italic"
+      },
+      {
+        "tool": "underline"
+      },
+      {
+        "tool": "strike"
+      }
+    ],
+    "expected": "<p>The <strong><em><s><u>garden</u></s></em></strong> opens at nine.</p>"
+  },
+  {
+    "name": "raised and lowered letters take turns",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [5, 11]
+      },
+      {
+        "tool": "superscript"
+      },
+      {
+        "tool": "subscript"
+      }
+    ],
+    "expected": "<p>The <sub>garden</sub> opens at nine.</p>"
+  },
+  {
+    "name": "styles that overlap",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [1, 11]
+      },
+      {
+        "tool": "bold"
+      },
+      {
+        "select": [5, 17]
+      },
+      {
+        "tool": "italic"
+      }
+    ],
+    "expected": "<p><strong>The <em>garden</em></strong><em> opens</em> at nine.</p>"
+  },
+  {
+    "name": "font",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [5, 11]
+      },
+      {
+        "tool": "font",
+        "value": "Georgia, serif"
+      }
+    ],
+    "expected": "<p>The <span style=\"font-family: Georgia, serif;\">garden</span> opens at nine.</p>"
+  },
+  {
+    "name": "size",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [5, 11]
+      },
+      {
+        "tool": "textSize",
+        "value": "24px"
+      }
+    ],
+    "expected": "<p>The <span style=\"font-size: 24px;\">garden</span> opens at nine.</p>"
+  },
+  {
+    "name": "size and back",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [5, 11]
+      },
+      {
+        "tool": "textSize",
+        "value": "24px"
+      },
+      {
+        "tool": "textSize",
+        "value": ""
+      }
+    ],
+    "expected": "<p>The garden opens at nine.</p>"
+  },
+  {
+    "name": "colour",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [5, 11]
+      },
+      {
+        "tool": "textColor",
+        "value": "#1d4ed8"
+      }
+    ],
+    "expected": "<p>The <span style=\"color: #1d4ed8;\">garden</span> opens at nine.</p>"
+  },
+  {
+    "name": "font, size and colour together",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [5, 11]
+      },
+      {
+        "tool": "textColor",
+        "value": "#1d4ed8"
+      },
+      {
+        "tool": "textSize",
+        "value": "24px"
+      },
+      {
+        "tool": "font",
+        "value": "Georgia, serif"
+      }
+    ],
+    "expected": "<p>The <span style=\"color: #1d4ed8; font-family: Georgia, serif; font-size: 24px;\">garden</span> opens at nine.</p>"
+  },
+  {
+    "name": "marker pen",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [5, 11]
+      },
+      {
+        "tool": "highlight",
+        "value": "#ffc9c9"
+      }
+    ],
+    "expected": "<p>The <mark data-color=\"#ffc9c9\" style=\"background-color: #ffc9c9; color: inherit;\">garden</mark> opens at nine.</p>"
+  },
+  {
+    "name": "marker pen and back",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [5, 11]
+      },
+      {
+        "tool": "highlight",
+        "value": "#ffc9c9"
+      },
+      {
+        "tool": "highlight",
+        "value": null
+      }
+    ],
+    "expected": "<p>The garden opens at nine.</p>"
+  },
+  {
+    "name": "plain again, links stay",
+    "html": "<h2 style=\"text-align: center\"><a href=\"https://example.com\"><strong>The garden</strong></a></h2>",
+    "steps": [
+      {
+        "select": [1, 11]
+      },
+      {
+        "tool": "textColor",
+        "value": "#1d4ed8"
+      },
+      {
+        "tool": "clear"
+      }
+    ],
+    "expected": "<h2><a href=\"https://example.com\">The garden</a></h2>"
+  },
+  {
+    "name": "heading",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [5, 11]
+      },
+      {
+        "tool": "block",
+        "value": "h2"
+      }
+    ],
+    "expected": "<h2>The garden opens at nine.</h2>"
+  },
+  {
+    "name": "heading and back",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [5, 11]
+      },
+      {
+        "tool": "block",
+        "value": "h2"
+      },
+      {
+        "tool": "block",
+        "value": "p"
+      }
+    ],
+    "expected": "<p>The garden opens at nine.</p>"
+  },
+  {
+    "name": "list with bullets",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [27, 27]
+      },
+      {
+        "tool": "bulletList"
+      },
+      {
+        "enter": true
+      },
+      {
+        "type": "It closes at five."
+      }
+    ],
+    "expected": "<ul><li>The garden opens at nine.</li><li>It closes at five.</li></ul>"
+  },
+  {
+    "name": "list with numbers",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [5, 11]
+      },
+      {
+        "tool": "orderedList"
+      }
+    ],
+    "expected": "<ol><li>The garden opens at nine.</li></ol>"
+  },
+  {
+    "name": "list item a level down",
+    "html": "<ul><li><p>a</p></li><li><p>b</p></li></ul>",
+    "steps": [
+      {
+        "select": [8, 8]
+      },
+      {
+        "tool": "indent"
+      }
+    ],
+    "expected": "<ul><li>a<ul><li>b</li></ul></li></ul>"
+  },
+  {
+    "name": "paragraph moved in twice and out once",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [5, 11]
+      },
+      {
+        "tool": "indent"
+      },
+      {
+        "tool": "indent"
+      },
+      {
+        "tool": "outdent"
+      }
+    ],
+    "expected": "<p style=\"margin-left: 32px;\">The garden opens at nine.</p>"
+  },
+  {
+    "name": "quote",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [5, 11]
+      },
+      {
+        "tool": "quote"
+      }
+    ],
+    "expected": "<blockquote><p>The garden opens at nine.</p></blockquote>"
+  },
+  {
+    "name": "line across the page",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [27, 27]
+      },
+      {
+        "tool": "rule"
+      }
+    ],
+    "expected": "<p>The garden opens at nine.</p><hr><p></p>"
+  },
+  {
+    "name": "block of code",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [5, 11]
+      },
+      {
+        "tool": "codeBlock"
+      }
+    ],
+    "expected": "<pre><code>The garden opens at nine.</code></pre>"
+  },
+  {
+    "name": "centre",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [5, 11]
+      },
+      {
+        "tool": "alignCenter"
+      }
+    ],
+    "expected": "<p style=\"text-align: center;\">The garden opens at nine.</p>"
+  },
+  {
+    "name": "to both sides",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [5, 11]
+      },
+      {
+        "tool": "alignJustify"
+      }
+    ],
+    "expected": "<p style=\"text-align: justify;\">The garden opens at nine.</p>"
+  },
+  {
+    "name": "double lines",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [5, 11]
+      },
+      {
+        "tool": "lineSpacing",
+        "value": "2"
+      }
+    ],
+    "expected": "<p style=\"line-height: 2;\">The garden opens at nine.</p>"
+  },
+  {
+    "name": "link",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [5, 11]
+      },
+      {
+        "tool": "link",
+        "value": {
+          "href": "example.com"
+        }
+      }
+    ],
+    "expected": "<p>The <a href=\"https://example.com\">garden</a> opens at nine.</p>"
+  },
+  {
+    "name": "link taken from a typed address",
+    "html": "<p></p>",
+    "steps": [
+      {
+        "tool": "link",
+        "value": {
+          "href": "ana@example.com"
+        }
+      }
+    ],
+    "expected": "<p><a href=\"mailto:ana@example.com\">ana@example.com</a></p>"
+  },
+  {
+    "name": "picture by its address",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [27, 27]
+      },
+      {
+        "tool": "image",
+        "value": {
+          "src": "https://example.com/a.png"
+        }
+      }
+    ],
+    "expected": "<p>The garden opens at nine.</p><img src=\"https://example.com/a.png\" style=\"display: block;\">"
+  },
+  {
+    "name": "picture in the centre",
+    "html": "<p>One</p><img src=\"/a.png\" alt=\"A gate\"><p>Two</p>",
+    "steps": [
+      {
+        "press": 5
+      },
+      {
+        "tool": "imageCenter"
+      }
+    ],
+    "expected": "<p>One</p><img src=\"/a.png\" alt=\"A gate\" style=\"display: block; margin-left: auto; margin-right: auto;\"><p>Two</p>"
+  },
+  {
+    "name": "picture on the right",
+    "html": "<p>One</p><img src=\"/a.png\" alt=\"A gate\"><p>Two</p>",
+    "steps": [
+      {
+        "press": 5
+      },
+      {
+        "tool": "imageRight"
+      }
+    ],
+    "expected": "<p>One</p><img src=\"/a.png\" alt=\"A gate\" style=\"display: block; margin-left: auto; margin-right: 0px;\"><p>Two</p>"
+  },
+  {
+    "name": "picture with text at its right",
+    "html": "<p>One</p><img src=\"/a.png\" alt=\"A gate\"><p>Two</p>",
+    "steps": [
+      {
+        "press": 5
+      },
+      {
+        "tool": "imageWrapLeft"
+      }
+    ],
+    "expected": "<p>One</p><img src=\"/a.png\" alt=\"A gate\" style=\"float: left; margin: 0px 16px 8px 0px;\"><p>Two</p>"
+  },
+  {
+    "name": "picture with text at its left, half as wide",
+    "html": "<p>One</p><img src=\"/a.png\" alt=\"A gate\"><p>Two</p>",
+    "steps": [
+      {
+        "press": 5
+      },
+      {
+        "tool": "imageWrapRight"
+      },
+      {
+        "tool": "imageWidth",
+        "value": "50%"
+      }
+    ],
+    "expected": "<p>One</p><img src=\"/a.png\" alt=\"A gate\" style=\"width: 50%; max-width: 100%; height: auto; float: right; margin: 0px 0px 8px 16px;\"><p>Two</p>"
+  },
+  {
+    "name": "picture with its own width again",
+    "html": "<p>One</p><img src=\"/a.png\" alt=\"A gate\"><p>Two</p>",
+    "steps": [
+      {
+        "press": 5
+      },
+      {
+        "tool": "imageWidth",
+        "value": "50%"
+      },
+      {
+        "tool": "imageWidth",
+        "value": ""
+      }
+    ],
+    "expected": "<p>One</p><img src=\"/a.png\" alt=\"A gate\" style=\"display: block;\"><p>Two</p>"
+  },
+  {
+    "name": "picture described and with a link",
+    "html": "<p>One</p><img src=\"/a.png\" alt=\"A gate\"><p>Two</p>",
+    "steps": [
+      {
+        "press": 5
+      },
+      {
+        "tool": "imageAlt",
+        "value": {
+          "alt": "The gate in May"
+        }
+      },
+      {
+        "tool": "imageLink",
+        "value": {
+          "href": "example.com"
+        }
+      }
+    ],
+    "expected": "<p>One</p><a href=\"https://example.com\"><img src=\"/a.png\" alt=\"The gate in May\" style=\"display: block;\"></a><p>Two</p>"
+  },
+  {
+    "name": "table of two by three",
+    "html": "",
+    "steps": [
+      {
+        "tool": "table",
+        "value": "2x3"
+      },
+      {
+        "type": "Day"
+      }
+    ],
+    "expected": "<table style=\"border-collapse: collapse; table-layout: fixed; width: 100%\"><tbody><tr><th style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top; background-color: #f8f9fb; text-align: left\">Day</th><th style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top; background-color: #f8f9fb; text-align: left\"></th><th style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top; background-color: #f8f9fb; text-align: left\"></th></tr><tr><td style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top\"></td><td style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top\"></td><td style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top\"></td></tr></tbody></table>"
+  },
+  {
+    "name": "table, one more row and column",
+    "html": "<table><tbody><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></tbody></table>",
+    "steps": [
+      {
+        "select": [4, 4]
+      },
+      {
+        "tool": "rowBelow"
+      },
+      {
+        "tool": "columnAfter"
+      }
+    ],
+    "expected": "<table style=\"border-collapse: collapse; table-layout: fixed; width: 100%\"><tbody><tr><td style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top\">a</td><td style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top\"></td><td style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top\">b</td></tr><tr><td style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top\"></td><td style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top\"></td><td style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top\"></td></tr><tr><td style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top\">c</td><td style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top\"></td><td style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top\">d</td></tr></tbody></table>"
+  },
+  {
+    "name": "table, a row and a column fewer",
+    "html": "<table><tbody><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></tbody></table>",
+    "steps": [
+      {
+        "select": [4, 4]
+      },
+      {
+        "tool": "rowDelete"
+      },
+      {
+        "tool": "columnDelete"
+      }
+    ],
+    "expected": "<table style=\"border-collapse: collapse; table-layout: fixed; width: 100%\"><tbody><tr><td style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top\">d</td></tr></tbody></table>"
+  },
+  {
+    "name": "table with a header row",
+    "html": "<table><tbody><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></tbody></table>",
+    "steps": [
+      {
+        "select": [4, 4]
+      },
+      {
+        "tool": "headerRow"
+      }
+    ],
+    "expected": "<table style=\"border-collapse: collapse; table-layout: fixed; width: 100%\"><tbody><tr><th style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top; background-color: #f8f9fb; text-align: left\">a</th><th style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top; background-color: #f8f9fb; text-align: left\">b</th></tr><tr><td style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top\">c</td><td style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top\">d</td></tr></tbody></table>"
+  },
+  {
+    "name": "cell with a colour and its text in the middle",
+    "html": "<table><tbody><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></tbody></table>",
+    "steps": [
+      {
+        "select": [4, 4]
+      },
+      {
+        "tool": "cellColor",
+        "value": "#dcfce7"
+      },
+      {
+        "tool": "cellStanding",
+        "value": "middle"
+      }
+    ],
+    "expected": "<table style=\"border-collapse: collapse; table-layout: fixed; width: 100%\"><tbody><tr><td style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: middle; background-color: #dcfce7\">a</td><td style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top\">b</td></tr><tr><td style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top\">c</td><td style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top\">d</td></tr></tbody></table>"
+  },
+  {
+    "name": "table deleted",
+    "html": "<p>The garden opens at nine.</p><table><tbody><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></tbody></table>",
+    "steps": [
+      {
+        "select": [32, 32]
+      },
+      {
+        "tool": "tableDelete"
+      }
+    ],
+    "expected": "<p>The garden opens at nine.</p>"
+  },
+  {
+    "name": "new page",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [27, 27]
+      },
+      {
+        "tool": "pageBreak"
+      }
+    ],
+    "expected": "<p>The garden opens at nine.</p><div style=\"break-before: page;\"></div>"
+  },
+  {
+    "name": "block moved up",
+    "html": "<p>One</p><img src=\"/a.png\" alt=\"A gate\"><p>Two</p>",
+    "steps": [
+      {
+        "press": 5
+      },
+      {
+        "tool": "moveUp"
+      }
+    ],
+    "expected": "<img src=\"/a.png\" alt=\"A gate\" style=\"display: block;\"><p>One</p><p>Two</p>"
+  },
+  {
+    "name": "block moved down",
+    "html": "<p>One</p><img src=\"/a.png\" alt=\"A gate\"><p>Two</p>",
+    "steps": [
+      {
+        "press": 5
+      },
+      {
+        "tool": "moveDown"
+      }
+    ],
+    "expected": "<p>One</p><p>Two</p><img src=\"/a.png\" alt=\"A gate\" style=\"display: block;\">"
+  },
+  {
+    "name": "block copied",
+    "html": "<p>One</p><img src=\"/a.png\" alt=\"A gate\"><p>Two</p>",
+    "steps": [
+      {
+        "press": 0
+      },
+      {
+        "tool": "duplicate"
+      }
+    ],
+    "expected": "<p>One</p><p>One</p><img src=\"/a.png\" alt=\"A gate\" style=\"display: block;\"><p>Two</p>"
+  },
+  {
+    "name": "block deleted",
+    "html": "<p>One</p><img src=\"/a.png\" alt=\"A gate\"><p>Two</p>",
+    "steps": [
+      {
+        "press": 5
+      },
+      {
+        "tool": "delete"
+      }
+    ],
+    "expected": "<p>One</p><p>Two</p>"
+  },
+  {
+    "name": "only block deleted",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "press": 0
+      },
+      {
+        "tool": "delete"
+      }
+    ],
+    "expected": "<p></p>"
+  },
+  {
+    "name": "variable",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [5, 5]
+      },
+      {
+        "tool": "variable",
+        "value": "first_name"
+      }
+    ],
+    "expected": "<p>The {{first_name}}garden opens at nine.</p>"
+  },
+  {
+    "name": "variable in bold",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [5, 11]
+      },
+      {
+        "tool": "bold"
+      },
+      {
+        "tool": "variable",
+        "value": "first_name"
+      },
+      {
+        "type": " too"
+      }
+    ],
+    "expected": "<p>The <strong>{{first_name}} too</strong> opens at nine.</p>"
+  },
+  {
+    "name": "variable for a whole block",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "select": [27, 27]
+      },
+      {
+        "tool": "variable",
+        "value": "price_table"
+      }
+    ],
+    "expected": "<p>The garden opens at nine.</p><p>{{price_table}}</p>"
+  },
+  {
+    "name": "the HTML written by hand",
+    "html": "<p>The garden opens at nine.</p>",
+    "steps": [
+      {
+        "tool": "source",
+        "value": {
+          "html": "<h1>Other</h1><script>x</script>"
+        }
+      }
+    ],
+    "expected": "<h1>Other</h1>"
+  },
+  {
+    "name": "opened: every kind of block",
+    "html": "<h1>One</h1><p>Text<br>and more</p><ul><li><p>a</p><ul><li><p>b</p></li></ul></li></ul><ol><li><p>c</p></li></ol><blockquote><p>d</p></blockquote><hr><pre><code>x = 1</code></pre>",
+    "steps": [],
+    "expected": "<h1>One</h1><p>Text<br>and more</p><ul><li>a<ul><li>b</li></ul></li></ul><ol><li>c</li></ol><blockquote><p>d</p></blockquote><hr><pre><code>x = 1</code></pre>"
+  },
+  {
+    "name": "opened: older elements",
+    "html": "<p><b>b</b> <i>i</i> <strike>s</strike> <del>d</del> <font color=\"red\">f</font></p>",
+    "steps": [],
+    "expected": "<p><strong>b</strong> <em>i</em> <s>s</s> <s>d</s> f</p>"
+  },
+  {
+    "name": "opened: looks on a paragraph",
+    "html": "<p style=\"text-align: right; margin-left: 64px; line-height: 1.5\">a</p>",
+    "steps": [],
+    "expected": "<p style=\"text-align: right; line-height: 1.5; margin-left: 64px;\">a</p>"
+  },
+  {
+    "name": "opened: list items with no paragraph",
+    "html": "<ul><li>a</li><li>b</li></ul>",
+    "steps": [],
+    "expected": "<ul><li>a</li><li>b</li></ul>"
+  },
+  {
+    "name": "opened: a table from elsewhere",
+    "html": "<table border=\"1\"><tr><th>Day</th></tr><tr><td bgcolor=\"red\" style=\"background-color: #fef9c3; vertical-align: bottom\">Monday</td></tr></table>",
+    "steps": [],
+    "expected": "<table style=\"border-collapse: collapse; table-layout: fixed; width: 100%\"><tbody><tr><th style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top; background-color: #f8f9fb; text-align: left\">Day</th></tr><tr><td style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: bottom; background-color: #fef9c3\">Monday</td></tr></tbody></table>"
+  },
+  {
+    "name": "opened: joined cells",
+    "html": "<table><tbody><tr><td colspan=\"2\">a</td></tr><tr><td>b</td><td>c</td></tr></tbody></table>",
+    "steps": [],
+    "expected": "<table style=\"border-collapse: collapse; table-layout: fixed; width: 100%\"><tbody><tr><td colspan=\"2\" style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top\">a</td></tr><tr><td style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top\">b</td><td style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top\">c</td></tr></tbody></table>"
+  },
+  {
+    "name": "opened: a picture inside a paragraph",
+    "html": "<p>a <img src=\"/a.png\" width=\"120\"> b</p>",
+    "steps": [],
+    "expected": "<p>a</p><img src=\"/a.png\" width=\"120\" style=\"width: 120px; max-width: 100%; height: auto; display: block;\"><p> b</p>"
+  },
+  {
+    "name": "opened: pictures placed by hand",
+    "html": "<img src=\"/a.png\" style=\"float: left; width: 40%\"><img src=\"/b.png\" align=\"right\"><img src=\"/c.png\" style=\"display: block; margin: 0 auto\"><a href=\"https://example.com\"><img src=\"/d.png\"></a>",
+    "steps": [],
+    "expected": "<img src=\"/a.png\" style=\"width: 40%; max-width: 100%; height: auto; float: left; margin: 0px 16px 8px 0px;\"><img src=\"/b.png\" style=\"float: right; margin: 0px 0px 8px 16px;\"><img src=\"/c.png\" style=\"display: block; margin-left: auto; margin-right: auto;\"><a href=\"https://example.com\"><img src=\"/d.png\" style=\"display: block;\"></a>"
+  },
+  {
+    "name": "opened: variables with spaces",
+    "html": "<p>Dear {{ first_name }},</p><p>{{price_table}}</p>",
+    "steps": [],
+    "expected": "<p>Dear {{ first_name }},</p><p>{{price_table}}</p>"
+  },
+  {
+    "name": "opened: new lines between blocks",
+    "html": "<h2>One</h2>\n  <p>Two\n  and   three</p>\n\n",
+    "steps": [],
+    "expected": "<h2>One</h2><p>Two and three</p>"
+  },
+  {
+    "name": "opened: elements nobody knows",
+    "html": "<section><p>a</p></section><my-thing>b</my-thing>",
+    "steps": [],
+    "expected": "<p>a</p><p>b</p>"
+  },
+  {
+    "name": "opened: nothing",
+    "html": "",
+    "steps": [],
+    "expected": "<p></p>"
+  }
+]

@@ -1,0 +1,203 @@
+@let each = tool();
+@let editing = now();
+@switch (each.kind) {
+  @case ('button') {
+    <button
+      type="button"
+      class="edna-tool"
+      data-edna-stop
+      [attr.data-tool]="each.id"
+      [class.edna-tool--on]="each.active?.(editing)"
+      [class.edna-tool--danger]="each.danger"
+      [disabled]="off(each)"
+      [attr.aria-label]="name()"
+      [attr.title]="name()"
+      [attr.aria-pressed]="each.active ? each.active(editing) : null"
+      (mousedown)="$event.preventDefault()"
+      (click)="press(each)"
+    >
+      @if (each.icon; as shapes) {
+        <edna-icon [shapes]="shapes" />
+      }
+      @if (each.text) {
+        <span>{{ each.text }}</span>
+      }
+    </button>
+  }
+  @case ('select') {
+    <select
+      #box
+      class="edna-select"
+      data-edna-stop
+      [attr.data-tool]="each.id"
+      [attr.aria-label]="name()"
+      [attr.title]="name()"
+      (change)="choose(each, box)"
+    >
+      @if (!known(each)) {
+        <option hidden selected [value]="each.value(editing)">
+          {{ each.value(editing) || '–' }}
+        </option>
+      }
+      @for (option of each.options; track option.value) {
+        <option [value]="option.value" [selected]="option.value === each.value(editing)">
+          {{ say()(each.id + '.' + (option.value || 'none'), option.label) }}
+        </option>
+      }
+    </select>
+  }
+  @case ('color') {
+    <edna-popover
+      #pop
+      [attr.data-tool]="each.id"
+      [label]="name()"
+      [icon]="each.icon ?? icons.color"
+      [color]="each.value(editing)"
+    >
+      @if (pop.opened()) {
+        <edna-swatches
+          [colors]="each.colors"
+          [value]="each.value(editing)"
+          [none]="say()('noColor', 'No colour')"
+          [any]="say()('otherColor', 'Another colour')"
+          (pick)="paint(each, $event); pop.close()"
+        />
+      }
+    </edna-popover>
+  }
+  @case ('file') {
+    <button
+      type="button"
+      class="edna-tool"
+      data-edna-stop
+      [attr.data-tool]="each.id"
+      [attr.aria-label]="name()"
+      [attr.title]="name()"
+      (mousedown)="$event.preventDefault()"
+      (click)="file.click()"
+    >
+      @if (each.icon; as shapes) {
+        <edna-icon [shapes]="shapes" />
+      }
+      @if (each.text) {
+        <span>{{ each.text }}</span>
+      }
+    </button>
+    <input #file type="file" hidden [accept]="each.accept" (change)="take(each, file)" />
+  }
+  @case ('form') {
+    <edna-popover
+      #pop
+      [attr.data-tool]="each.id"
+      [label]="name()"
+      [icon]="each.icon"
+      [text]="each.text ?? ''"
+      [disabled]="off(each)"
+      [active]="each.active?.(editing) ?? false"
+    >
+      @if (pop.opened()) {
+        <edna-text-form
+          [tool]="each"
+          [editor]="editor()"
+          [say]="say()"
+          (done)="pop.close()"
+          (fromLibrary)="pop.close(); library()?.open()"
+        />
+      }
+    </edna-popover>
+    @if (each.library; as own) {
+      <edna-picture-library
+        [options]="own.options"
+        [say]="say()"
+        (picked)="problem.emit(own.pick(editor(), $event) ?? '')"
+      />
+    }
+  }
+  @case ('list') {
+    <edna-popover
+      #pop
+      [attr.data-tool]="each.id"
+      [label]="name()"
+      [icon]="each.icon"
+      [text]="each.text ?? ''"
+      [disabled]="off(each)"
+    >
+      @if (pop.opened()) {
+        <edna-text-list [tool]="each" [editor]="editor()" [say]="say()" (done)="pop.close()" />
+      }
+    </edna-popover>
+  }
+  @case ('grid') {
+    <edna-popover
+      #pop
+      [attr.data-tool]="each.id"
+      [label]="name()"
+      [icon]="each.icon"
+      [text]="each.text ?? ''"
+      [disabled]="off(each)"
+    >
+      @if (pop.opened()) {
+        <edna-text-grid [tool]="each" [editor]="editor()" [say]="say()" (done)="pop.close()" />
+      }
+    </edna-popover>
+  }
+  @case ('menu') {
+    <edna-popover
+      #pop
+      [attr.data-tool]="each.id"
+      [label]="name()"
+      [icon]="each.icon"
+      [text]="each.text ?? ''"
+      [disabled]="off(each)"
+      [active]="each.active?.(editing) ?? false"
+    >
+      @if (pop.opened()) {
+        @for (part of itemsOf(each.id); track part.name) {
+          <div class="edna-items">
+            @for (item of part.tools; track item.id) {
+              @if (item.kind === 'button') {
+                <button
+                  type="button"
+                  class="edna-item"
+                  [attr.data-tool]="item.id"
+                  [class.edna-item--on]="item.active?.(editing)"
+                  [class.edna-item--danger]="item.danger"
+                  [disabled]="off(item)"
+                  [attr.aria-pressed]="item.active ? item.active(editing) : null"
+                  (mousedown)="$event.preventDefault()"
+                  (click)="press(item); item.keepOpen || pop.close()"
+                >
+                  {{ say()(item.id, item.label) }}
+                </button>
+              } @else {
+                <label class="edna-item">
+                  <span>{{ say()(item.id, item.label) }}</span>
+                  <select
+                    #itemBox
+                    class="edna-select"
+                    [attr.data-tool]="item.id"
+                    (change)="choose(item, itemBox)"
+                  >
+                    @if (!known(item)) {
+                      <option hidden selected [value]="item.value(editing)">
+                        {{ item.value(editing) || '–' }}
+                      </option>
+                    }
+                    @for (option of item.options; track option.value) {
+                      <option
+                        [value]="option.value"
+                        [selected]="option.value === item.value(editing)"
+                      >
+                        {{ say()(item.id + '.' + (option.value || 'none'), option.label) }}
+                      </option>
+                    }
+                  </select>
+                </label>
+              }
+            }
+          </div>
+        }
+      }
+    </edna-popover>
+  }
+}

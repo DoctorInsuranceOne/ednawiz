@@ -1,0 +1,509 @@
+.edna-rich-text {
+  position: relative;
+  display: block;
+  border: 1px solid var(--_border);
+  border-radius: var(--_radius);
+  background: var(--_surface);
+}
+
+.edna-rich-text:focus-within:not(.edna-rich-text--readonly) {
+  border-color: color-mix(in srgb, var(--_accent) 60%, var(--_border));
+}
+
+.edna-rich-text .edna-bar {
+  border-radius: var(--_radius) var(--_radius) 0 0;
+}
+
+.edna-rich-text__problem {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--_border);
+  font-size: var(--_font-size);
+}
+
+.edna-rich-text__page {
+  position: relative;
+  max-height: var(--edna-page-max-height, none);
+  overflow: auto;
+}
+
+/* The grip stands in the padding, so it cannot go to nothing. */
+@container edna (max-width: 600px) {
+  .edna-text.edna-text {
+    padding: var(--edna-page-padding, 14px 26px);
+  }
+}
+
+/* What ProseMirror needs to work. */
+.edna-text {
+  position: relative;
+  display: flow-root; /* so that it holds the pictures at its sides */
+  box-sizing: border-box;
+  min-height: var(--edna-page-min-height, 180px);
+  padding: var(--edna-page-padding, 18px 36px);
+  outline: none;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+  white-space: break-spaces;
+  font-variant-ligatures: none;
+  font-size: var(--edna-page-font-size, 15px);
+  line-height: 1.55;
+}
+
+.edna-text [contenteditable='false'] {
+  white-space: normal;
+}
+
+.edna-text img.ProseMirror-separator {
+  display: inline !important;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+}
+
+.edna-text .ProseMirror-gapcursor {
+  position: absolute;
+  display: none;
+  margin: 0;
+  pointer-events: none;
+}
+
+.edna-text .ProseMirror-gapcursor::after {
+  position: absolute;
+  top: -2px;
+  display: block;
+  width: 24px;
+  border-top: 2px solid var(--_accent);
+  animation: edna-blink 1.1s steps(2, start) infinite;
+  content: '';
+}
+
+.edna-text.ProseMirror-focused .ProseMirror-gapcursor {
+  display: block;
+}
+
+.edna-text.ProseMirror-hideselection,
+.edna-text .ProseMirror-hideselection {
+  caret-color: transparent;
+}
+
+.edna-text.ProseMirror-hideselection *::selection {
+  background: transparent;
+}
+
+@keyframes edna-blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+.edna-drop {
+  background: var(--_accent);
+}
+
+/* What was selected, while the cursor is in a box of the toolbar. */
+.edna-text .edna-selection {
+  background: var(--_accent-soft);
+}
+
+.edna-text .ProseMirror-selectednode {
+  outline: 2px solid var(--_accent);
+  outline-offset: 2px;
+}
+
+.edna-text p.is-editor-empty:first-child::before {
+  float: left;
+  height: 0;
+  color: var(--_muted);
+  content: attr(data-placeholder);
+  pointer-events: none;
+}
+
+/*
+ * How the text looks while it is written. Kept plain, and weak enough (:where) for a host to bring the
+ * look its own pages have.
+ */
+:where(.edna-text) :where(p) {
+  margin: 0 0 0.7em;
+}
+
+:where(.edna-text) :where(h1, h2, h3, h4, h5, h6) {
+  margin: 1.1em 0 0.45em;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+:where(.edna-text) :where(h1) {
+  font-size: 1.7em;
+}
+
+:where(.edna-text) :where(h2) {
+  font-size: 1.35em;
+}
+
+:where(.edna-text) :where(h3) {
+  font-size: 1.12em;
+}
+
+:where(.edna-text) :where(ul, ol) {
+  margin: 0 0 0.7em;
+  padding-inline-start: 1.6em;
+}
+
+:where(.edna-text) :where(li > p) {
+  margin-bottom: 0.2em;
+}
+
+:where(.edna-text) :where(blockquote) {
+  margin: 0.8em 0;
+  padding: 0.6em 1em;
+  border-inline-start: 3px solid var(--_accent);
+  background: var(--_bar);
+}
+
+:where(.edna-text)
+  :where(blockquote > :last-child, li > :last-child, td > :last-child, th > :last-child) {
+  margin-bottom: 0;
+}
+
+:where(.edna-text) :where(hr) {
+  margin: 1.2em 0;
+  border: 0;
+  border-top: 1px solid var(--_border);
+}
+
+:where(.edna-text) :where(a) {
+  color: var(--_accent);
+  text-decoration: underline;
+}
+
+:where(.edna-text) :where(mark) {
+  background: #fff3a3;
+  color: #1c2430;
+}
+
+/* Pale pens keep dark letters on a dark page too. */
+.edna-text mark[data-color] {
+  color: #1c2430 !important;
+}
+
+:where(.edna-text) :where(code) {
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+  background: var(--_hover);
+  font-family: ui-monospace, monospace;
+  font-size: 0.92em;
+}
+
+:where(.edna-text) :where(pre) {
+  margin: 0.8em 0;
+  padding: 0.8em 1em;
+  border-radius: calc(var(--_radius) * 0.75);
+  background: var(--_hover);
+  white-space: pre-wrap;
+}
+
+:where(.edna-text) :where(pre code) {
+  padding: 0;
+  background: none;
+}
+
+:where(.edna-text) :where(.tableWrapper) {
+  margin: 0.8em 0;
+  overflow-x: auto;
+}
+
+:where(.edna-text) :where(table) {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+:where(.edna-text) :where(td, th) {
+  position: relative;
+  min-width: 2em;
+  padding: 0.4em 0.6em;
+  border: 1px solid var(--_border);
+  text-align: start;
+  vertical-align: top;
+}
+
+:where(.edna-text) :where(th) {
+  background: var(--_bar);
+  font-weight: 700;
+}
+
+/* After the rules above, which are as weak as this one. */
+:where(.edna-text) > :where(:first-child) {
+  margin-top: 0;
+}
+
+.edna-text .selectedCell::after {
+  position: absolute;
+  inset: 0;
+  background: var(--_accent-soft);
+  content: '';
+  pointer-events: none;
+}
+
+.edna-text .column-resize-handle {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  bottom: 0;
+  width: 4px;
+  background: var(--_accent);
+  pointer-events: none;
+}
+
+.edna-text.resize-cursor {
+  cursor: col-resize;
+}
+
+.edna-page-break {
+  display: flex;
+  clear: both;
+  align-items: center;
+  gap: 0.8em;
+  margin: 1.2em 0;
+  color: var(--_muted);
+  font-size: 0.8em;
+}
+
+.edna-page-break::before,
+.edna-page-break::after {
+  flex: 1;
+  border-top: 2px dashed currentColor;
+  content: '';
+}
+
+/* A variable: one piece that cannot be half deleted. */
+.edna-var {
+  display: inline-block;
+  padding: 0 0.45em;
+  border-radius: 999px;
+  background: var(--_accent-soft);
+  color: var(--_accent);
+  font-size: 0.92em;
+  line-height: 1.5;
+  cursor: default;
+}
+
+.edna-var--block {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.5em 0.8em;
+  border: 1px dashed var(--_accent);
+  border-radius: calc(var(--_radius) * 0.75);
+  text-align: center;
+}
+
+.edna-var--unknown {
+  background: color-mix(in srgb, var(--_danger) 12%, transparent);
+  color: var(--_danger);
+}
+
+/* A picture, with its corners. What it is in the HTML is written on it; this is the same, to edit. */
+.edna-picture {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0.7em 0;
+  line-height: 0;
+  cursor: grab;
+  user-select: none;
+}
+
+.edna-picture img {
+  max-width: 100%;
+  height: auto;
+}
+
+.edna-picture--sized img {
+  width: 100%;
+}
+
+.edna-picture--center {
+  margin-inline: auto;
+}
+
+.edna-picture--right {
+  margin-inline: auto 0;
+}
+
+.edna-picture--wrap-left {
+  float: left;
+  margin: 4px 16px 8px 0;
+}
+
+.edna-picture--wrap-right {
+  float: right;
+  margin: 4px 0 8px 16px;
+}
+
+.edna-picture--on {
+  outline: 2px solid var(--_accent);
+  outline-offset: 2px;
+  touch-action: none;
+}
+
+.edna-picture__corner {
+  position: absolute;
+  z-index: 1;
+  display: none;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--_surface);
+  border-radius: 50%;
+  background: var(--_accent);
+  box-shadow: 0 0 0 1px var(--_accent);
+  touch-action: none;
+}
+
+/* A corner is easier to take than it looks. */
+.edna-picture__corner::after {
+  position: absolute;
+  inset: -10px;
+  content: '';
+}
+
+.edna-picture--on .edna-picture__corner {
+  display: block;
+}
+
+.edna-rich-text--readonly .edna-picture__corner {
+  display: none;
+}
+
+.edna-rich-text--readonly .edna-picture {
+  cursor: default;
+}
+
+.edna-picture__corner--top-left {
+  top: -8px;
+  left: -8px;
+  cursor: nwse-resize;
+}
+
+.edna-picture__corner--top-right {
+  top: -8px;
+  right: -8px;
+  cursor: nesw-resize;
+}
+
+.edna-picture__corner--bottom-left {
+  bottom: -8px;
+  left: -8px;
+  cursor: nesw-resize;
+}
+
+.edna-picture__corner--bottom-right {
+  right: -8px;
+  bottom: -8px;
+  cursor: nwse-resize;
+}
+
+.edna-picture__size {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgb(16 24 40 / 80%);
+  color: #fff;
+  font:
+    12px/1.4 system-ui,
+    sans-serif;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* The grip at the left of the block under the pointer. */
+.edna-grip {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--_muted);
+  cursor: grab;
+  touch-action: none;
+}
+
+.edna-grip[hidden] {
+  display: none;
+}
+
+.edna-grip:hover {
+  background: var(--_hover);
+  color: var(--_text);
+}
+
+.edna-grip svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* Where something that is carried would land: a line between two blocks, or a box at the side of one. */
+.edna-mark {
+  position: absolute;
+  z-index: 2;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 2px;
+  background: var(--_accent);
+  pointer-events: none;
+}
+
+.edna-mark--side {
+  margin-top: 0;
+  border: 2px solid var(--_accent);
+  border-radius: 6px;
+  background: var(--_accent-soft);
+  box-sizing: border-box;
+}
+
+.edna-mark[hidden] {
+  display: none;
+}
+
+/* What follows the pointer. It is outside the editor, so it has colours of its own. */
+.edna-ghost {
+  position: fixed;
+  inset: auto;
+  max-width: 260px;
+  margin: 0;
+  padding: 6px 10px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 7px;
+  background: #1c2430;
+  box-shadow: 0 6px 20px rgb(16 24 40 / 30%);
+  color: #fff;
+  font:
+    13px/1.4 system-ui,
+    sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.edna-ghost:has(img) {
+  padding: 4px;
+}
+
+.edna-ghost img {
+  display: block;
+  max-width: 120px;
+  max-height: 90px;
+  border-radius: 4px;
+}

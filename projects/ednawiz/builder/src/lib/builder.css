@@ -1,0 +1,610 @@
+.edna-builder {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: var(--edna-builder-height, 640px);
+  overflow: hidden;
+  border: 1px solid var(--_border);
+  border-radius: var(--_radius);
+  background: var(--_surface);
+  font-size: var(--_font-size);
+}
+
+.edna-builder .edna-builder__narrow {
+  display: none;
+}
+
+.edna-builder__top {
+  position: relative;
+  flex: none;
+}
+
+/*
+ * The tools for a text take the place of the others. In a row of their own they would push the page down,
+ * and the second press of a double press would land on something else.
+ */
+.edna-builder__text {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--_border);
+  background: var(--_bar);
+}
+
+.edna-builder__text edna-text-toolbar {
+  flex: 1;
+  min-width: 0;
+}
+
+.edna-builder__text .edna-bar {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  border-bottom: 0;
+  scrollbar-width: none;
+}
+
+.edna-builder__text .edna-bar__group {
+  flex: none;
+}
+
+.edna-builder__text > .edna-button {
+  flex: none;
+  margin-inline: 6px;
+}
+
+.edna-builder__problem {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--_border);
+}
+
+.edna-builder__body {
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template-columns: 196px minmax(0, 1fr) 240px;
+  min-height: 0;
+}
+
+.edna-builder__side {
+  box-sizing: border-box;
+  min-height: 0;
+  padding: 0 10px 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-inline-end: 1px solid var(--_border);
+  background: var(--_surface);
+}
+
+.edna-builder__side--end {
+  border-inline: 1px solid var(--_border) 0;
+}
+
+.edna-builder h3 {
+  margin: 14px 0 7px;
+  color: var(--_muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.edna-builder__tabs {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  gap: 14px;
+  margin: 0 -10px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--_border);
+  background: var(--_surface);
+}
+
+.edna-builder__tabs button {
+  margin-bottom: -1px;
+  padding: 9px 0 7px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--_muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.edna-builder__tabs button[aria-selected='true'] {
+  border-color: var(--_accent);
+  color: var(--_text);
+  font-weight: 600;
+}
+
+/* The blocks. */
+.edna-blocks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.edna-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 62px;
+  padding: 8px 4px;
+  border: 1px solid var(--_border);
+  border-radius: calc(var(--_radius) * 0.75);
+  background: var(--_surface);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: center;
+  cursor: grab;
+  user-select: none;
+}
+
+.edna-block--wide {
+  grid-column: 1 / -1;
+  min-height: 36px;
+}
+
+.edna-block:hover {
+  border-color: var(--_accent);
+}
+
+.edna-block:focus-visible,
+.edna-builder__tabs button:focus-visible,
+.edna-over__plus:focus-visible,
+.edna-button:focus-visible,
+.edna-settings__reset:focus-visible {
+  outline: 2px solid var(--_accent);
+  outline-offset: 1px;
+}
+
+.edna-builder__ghost {
+  position: fixed;
+  z-index: 2147483000;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: #1c2430;
+  box-shadow: 0 6px 20px rgb(16 24 40 / 30%);
+  color: #fff;
+  pointer-events: none;
+}
+
+/* The page. Its frame is as wide as the screen it is for, and drawn smaller when there is no room. */
+.edna-builder__room {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--_muted) 22%, var(--_surface));
+}
+
+.edna-builder__page {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.edna-builder__wait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  margin: 0;
+  background: var(--_bar);
+  color: var(--_muted);
+  place-items: center;
+}
+
+/* What the engine needs to show the page, and nothing else of its own. */
+.edna-builder__page :is(.gjs-editor, .gjs-cv-canvas, .gjs-cv-canvas__frames, .gjs-frame-wrapper) {
+  position: absolute;
+  box-sizing: border-box;
+  inset: 0;
+  overflow: hidden;
+}
+
+.edna-builder__page .gjs-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.edna-builder__page
+  :is(
+    .gjs-tools,
+    .gjs-frame-wrapper__top,
+    .gjs-frame-wrapper__left,
+    .gjs-frame-wrapper__right,
+    .gjs-frame-wrapper__bottom,
+    .gjs-pn-panels,
+    .gjs-cv-canvas__spots
+  ),
+.edna-builder__page #gjs-tools,
+.edna-builder__page .gjs-cv-canvas > div:not(.gjs-cv-canvas__frames) {
+  display: none !important;
+}
+
+/* What is drawn over the page. */
+.edna-over {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.edna-over > *,
+.edna-over__handle,
+.edna-over__divide {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.edna-over__hover {
+  outline: 1px solid color-mix(in srgb, var(--_accent) 65%, transparent);
+}
+
+.edna-over__hover span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 1px 6px;
+  border-radius: 0 0 5px;
+  background: color-mix(in srgb, var(--_accent) 85%, transparent);
+  color: var(--_surface);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.edna-over__frame {
+  outline: 2px solid var(--_accent);
+}
+
+.edna-over__frame--free {
+  outline-style: dashed;
+}
+
+.edna-over__frame--writing {
+  outline-width: 1px;
+  outline-offset: 3px;
+}
+
+.edna-over__handle {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--_accent);
+  border-radius: 3px;
+  background: #fff;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+/* A larger place to take it by than what is drawn. */
+.edna-over__handle::after {
+  position: absolute;
+  inset: -8px;
+  content: '';
+}
+
+.edna-over__handle--nw {
+  top: -6px;
+  left: -6px;
+  cursor: nwse-resize;
+}
+
+.edna-over__handle--ne {
+  top: -6px;
+  right: -6px;
+  cursor: nesw-resize;
+}
+
+.edna-over__handle--sw {
+  bottom: -6px;
+  left: -6px;
+  cursor: nesw-resize;
+}
+
+.edna-over__handle--se {
+  right: -6px;
+  bottom: -6px;
+  cursor: nwse-resize;
+}
+
+.edna-over__handle--e,
+.edna-over__handle--w {
+  top: calc(50% - min(11px, 50%));
+  width: 8px;
+  height: min(22px, 100%);
+  cursor: ew-resize;
+}
+
+.edna-over__handle--e {
+  right: -4px;
+}
+
+.edna-over__handle--w {
+  left: -4px;
+}
+
+.edna-over__handle--s {
+  bottom: -4px;
+  left: calc(50% - 14px);
+  width: 28px;
+  height: 8px;
+  cursor: ns-resize;
+}
+
+.edna-over__divide {
+  width: 15px;
+  margin-left: -7.5px;
+  cursor: col-resize;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.edna-over__divide::after {
+  position: absolute;
+  top: calc(50% - min(16px, 50%));
+  left: 5px;
+  width: 5px;
+  height: min(32px, 100%);
+  border-radius: 3px;
+  background: var(--_accent);
+  box-shadow: 0 0 0 1px var(--_surface);
+  content: '';
+}
+
+/* Adds a row or a column to a table. */
+.edna-over__plus {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--_accent);
+  border-radius: 50%;
+  background: var(--_surface);
+  color: var(--_accent);
+  cursor: pointer;
+  pointer-events: auto;
+  place-items: center;
+  translate: -50% -50%;
+}
+
+/* A larger place to press than what is drawn. */
+.edna-over__plus::after {
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  content: '';
+}
+
+.edna-over__plus:hover {
+  background: var(--_accent);
+  color: var(--_surface);
+}
+
+.edna-over__size {
+  z-index: 4;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: #1c2430;
+  color: #fff;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  translate: -50%;
+  white-space: nowrap;
+}
+
+.edna-over__target {
+  border-radius: 2px;
+  background: var(--_accent);
+}
+
+.edna-over__target--line {
+  height: 4px !important;
+  margin-top: -2px;
+}
+
+.edna-over__target--side {
+  width: 4px !important;
+  margin-left: -2px;
+}
+
+.edna-over__target--whole {
+  border: 2px dashed var(--_accent);
+  border-radius: 6px;
+  background: var(--_accent-soft);
+}
+
+.edna-over__guide {
+  background: #e11d74;
+}
+
+.edna-over__guide--x {
+  width: 1px !important;
+}
+
+.edna-over__guide--y {
+  height: 1px !important;
+}
+
+.edna-over .edna-beside {
+  pointer-events: auto;
+}
+
+.edna-over__grip {
+  font-weight: 600;
+  cursor: grab;
+  touch-action: none;
+}
+
+/* The settings. */
+.edna-settings {
+  display: block;
+}
+
+.edna-settings__name {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  margin: 0 -10px;
+  padding: 9px 12px 8px;
+  border-bottom: 1px solid var(--_border);
+  background: var(--_surface);
+  font-size: 13px;
+}
+
+.edna-settings__note {
+  margin: 8px 0 0;
+  padding: 7px 9px;
+  border-radius: calc(var(--_radius) * 0.75);
+  background: color-mix(in srgb, #f59e0b 18%, var(--_surface));
+}
+
+.edna-settings__group {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px 6px;
+}
+
+.edna-settings__group h3 {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+
+.edna-settings__one {
+  position: relative;
+  grid-column: 1 / -1;
+}
+
+.edna-settings__group:is([data-group='padding'], [data-group='margin']) .edna-settings__one,
+.edna-settings__one:is([data-setting='left'], [data-setting='top']) {
+  grid-column: span 1;
+}
+
+.edna-settings__one:is([data-setting='left'], [data-setting='top']) {
+  grid-column: span 2;
+}
+
+.edna-settings__one > label:not(.edna-settings__row),
+.edna-settings__picture,
+.edna-settings__picture label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.edna-settings__picture {
+  gap: 6px;
+}
+
+.edna-settings .edna-settings__lines {
+  height: 76px;
+  padding: 6px;
+  resize: vertical;
+}
+
+.edna-settings__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.edna-settings__picture .edna-settings__row {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.edna-settings__one span {
+  font-size: 12px;
+}
+
+.edna-settings .edna-input {
+  height: 29px;
+  padding: 0 6px;
+}
+
+.edna-settings .edna-input[type='color'] {
+  height: 28px;
+  padding: 2px;
+}
+
+.edna-settings__reset {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--_accent-soft);
+  color: var(--_accent);
+  cursor: pointer;
+}
+
+/* The layers. */
+.edna-layers {
+  display: flex;
+  flex-direction: column;
+  padding-top: 8px;
+}
+
+.edna-layers .edna-item {
+  justify-content: flex-start;
+  gap: 7px;
+  min-height: 27px;
+}
+
+.edna-layers .edna-item span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.edna-layers__hidden {
+  opacity: 0.5;
+}
+
+.edna-layers p {
+  margin: 8px;
+  color: var(--_muted);
+}
+
+/* With little room the panels open over the page, one at a time. */
+@container edna (max-width: 900px) {
+  .edna-builder .edna-builder__narrow {
+    display: flex;
+  }
+
+  .edna-builder__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .edna-builder__side {
+    position: absolute;
+    z-index: 5;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    display: none;
+    width: min(230px, 80%);
+    box-shadow: var(--_shadow);
+  }
+
+  .edna-builder__side--end {
+    right: 0;
+    left: auto;
+    width: min(250px, 85%);
+  }
+
+  .edna-builder__side--open {
+    display: block;
+  }
+}

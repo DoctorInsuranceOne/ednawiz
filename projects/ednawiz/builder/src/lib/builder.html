@@ -1,0 +1,227 @@
+<div class="edna-builder__top">
+  <edna-bar [attr.aria-label]="word('page.bar')" [attr.inert]="typing() ? '' : null">
+    <div class="edna-bar__group">
+      <button
+        type="button"
+        class="edna-tool edna-builder__narrow"
+        data-edna-stop
+        [class.edna-tool--on]="open() === 'blocks'"
+        [attr.aria-label]="word('page.blocks')"
+        [attr.title]="word('page.blocks')"
+        (click)="toggle('blocks')"
+      >
+        <edna-icon [shapes]="icons.blocks" />
+      </button>
+      <button
+        type="button"
+        class="edna-tool"
+        data-edna-stop
+        data-tool="undo"
+        [disabled]="!canUndo()"
+        [attr.aria-label]="word('page.undo')"
+        [attr.title]="word('page.undo')"
+        (click)="undo()"
+      >
+        <edna-icon [shapes]="icons.undo" />
+      </button>
+      <button
+        type="button"
+        class="edna-tool"
+        data-edna-stop
+        data-tool="redo"
+        [disabled]="!canRedo()"
+        [attr.aria-label]="word('page.redo')"
+        [attr.title]="word('page.redo')"
+        (click)="redo()"
+      >
+        <edna-icon [shapes]="icons.redo" />
+      </button>
+    </div>
+    <div class="edna-bar__group" role="group" [attr.aria-label]="word('page.wide')">
+      @for (width of used().widths; track width.id; let at = $index) {
+        <button
+          type="button"
+          class="edna-tool"
+          data-edna-stop
+          [class.edna-tool--on]="at === stage()?.at()"
+          [attr.data-tool]="width.id"
+          [attr.aria-pressed]="at === stage()?.at()"
+          [attr.title]="say()('page.width.' + width.id, width.label)"
+          (click)="arrange(at)"
+        >
+          <edna-icon [shapes]="width.icon" />
+          <span>{{ say()('page.width.' + width.id, width.label) }}</span>
+        </button>
+      }
+    </div>
+    @if (used().free) {
+      <div class="edna-bar__group" role="group" [attr.aria-label]="word('page.dropping')">
+        <button
+          type="button"
+          class="edna-tool"
+          data-edna-stop
+          data-tool="inLine"
+          [class.edna-tool--on]="!hand()?.freely()"
+          [attr.aria-pressed]="!hand()?.freely()"
+          [attr.title]="word('page.inLine.about')"
+          (click)="hand()?.freely?.set(false)"
+        >
+          <edna-icon [shapes]="icons.rows" />
+          <span>{{ word('page.inLine') }}</span>
+        </button>
+        <button
+          type="button"
+          class="edna-tool"
+          data-edna-stop
+          data-tool="freely"
+          [class.edna-tool--on]="hand()?.freely()"
+          [attr.aria-pressed]="!!hand()?.freely()"
+          [attr.title]="word('page.freely.about')"
+          (click)="hand()?.freely?.set(true)"
+        >
+          <edna-icon [shapes]="icons.free" />
+          <span>{{ word('page.freely') }}</span>
+        </button>
+      </div>
+    }
+    <div class="edna-bar__group edna-builder__narrow">
+      <button
+        type="button"
+        class="edna-tool"
+        data-edna-stop
+        [class.edna-tool--on]="open() === 'settings'"
+        [attr.aria-label]="word('page.settings')"
+        [attr.title]="word('page.settings')"
+        (click)="toggle('settings')"
+      >
+        <edna-icon [shapes]="icons.settings" />
+      </button>
+    </div>
+  </edna-bar>
+  @if (typing(); as typing) {
+    <div class="edna-builder__text">
+      <edna-text-toolbar
+        [editor]="typing.editor"
+        [version]="typed()"
+        [tools]="textTools()"
+        [say]="say()"
+        (problem)="problem.set($event)"
+      />
+      <button type="button" class="edna-button edna-button--main" (click)="stopTyping()">
+        {{ word('page.writing') }}
+      </button>
+    </div>
+  }
+</div>
+
+@if (problem()) {
+  <p class="edna-problem edna-builder__problem" role="alert">{{ problem() }}</p>
+}
+
+<div class="edna-builder__body">
+  <div class="edna-builder__side" [class.edna-builder__side--open]="open() === 'blocks'">
+    <div class="edna-builder__tabs" role="tablist">
+      @for (tab of tabs; track tab) {
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="list() === tab"
+          (click)="list.set(tab)"
+        >
+          {{ word(tab === 'blocks' ? 'page.blocks' : 'page.layers') }}
+        </button>
+      }
+    </div>
+    @if (list() === 'blocks') {
+      @for (group of blocks(); track group.id) {
+        <h3>{{ say()('page.group.' + group.id, group.label) }}</h3>
+        <div class="edna-blocks">
+          @for (block of group.blocks; track block.id) {
+            <button
+              type="button"
+              class="edna-block"
+              [class.edna-block--wide]="!block.icon"
+              [attr.data-block]="block.id"
+              [attr.title]="word('page.add')"
+              (pointerdown)="bring($event, block)"
+              (click)="add($event, block)"
+            >
+              @if (block.icon; as shapes) {
+                <edna-icon [shapes]="shapes" [size]="20" />
+              }
+              <span>{{ say()('page.block.' + block.id, block.label) }}</span>
+            </button>
+          }
+        </div>
+      }
+    } @else if (stage(); as stage) {
+      <edna-builder-layers
+        [stage]="stage"
+        [hand]="hand()!"
+        [name]="name()"
+        [none]="word('page.layers.none')"
+      />
+    }
+  </div>
+
+  <div #room class="edna-builder__room">
+    <div
+      class="edna-builder__page"
+      [style.width.px]="fitted().width"
+      [style.height.px]="fitted().height"
+      [style.transform]="fitted().transform"
+    >
+      <div #frame></div>
+    </div>
+    @if (stage(); as stage) {
+      <edna-builder-over
+        [stage]="stage"
+        [view]="view()!"
+        [hand]="hand()!"
+        [word]="words()"
+        [name]="name()"
+        [canFree]="used().free"
+        [writing]="typing()?.component ?? null"
+        [write]="writeIn"
+        [grow]="grow"
+      />
+      @if (typing(); as typing) {
+        <edna-text-beside
+          [editor]="typing.editor"
+          [version]="typed()"
+          [tools]="textTools()"
+          [say]="say()"
+          [moved]="view()!.moved()"
+          [view]="besideView"
+          (problem)="problem.set($event)"
+        />
+      }
+    } @else {
+      <p class="edna-builder__wait" role="status">
+        {{ word(failed() ? 'page.say.failed' : 'page.say.loading') }}
+      </p>
+    }
+  </div>
+
+  <div
+    class="edna-builder__side edna-builder__side--end"
+    [class.edna-builder__side--open]="open() === 'settings'"
+  >
+    @if (stage(); as stage) {
+      <edna-builder-settings
+        [stage]="stage"
+        [setup]="used()"
+        [say]="say()"
+        [name]="name()"
+        [moved]="view()?.moved() ?? 0"
+        (rewriting)="stopTyping()"
+      />
+    }
+  </div>
+</div>
+
+@if (hand()?.ghost(); as ghost) {
+  <div class="edna-builder__ghost" [style.left.px]="ghost.x + 14" [style.top.px]="ghost.y + 14">
+    {{ ghost.label }}
+  </div>
+}

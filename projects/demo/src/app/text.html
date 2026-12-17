@@ -1,0 +1,40 @@
+<nav aria-label="Examples">
+  @for (sample of samples; track sample.id) {
+    <button type="button" [attr.aria-pressed]="sample === chosen()" (click)="chosen.set(sample)">
+      {{ sample.name }}
+    </button>
+  }
+  <span class="switches">
+    <label><input type="checkbox" #ro (change)="readonly.set(ro.checked)" /> Read only</label>
+  </span>
+</nav>
+
+<p class="about">{{ chosen().about }}</p>
+
+<main>
+  <edna-rich-text
+    label="Text"
+    placeholder="Write something"
+    [value]="html()"
+    (valueChange)="changed($event)"
+    [profile]="chosen().profile"
+    [labels]="labels()"
+    [readonly]="readonly()"
+  />
+
+  <section aria-label="The same HTML on a page of its own">
+    <h2>
+      The same HTML on a page of its own
+      <span>Nothing of EdnaWiz is there</span>
+    </h2>
+    <iframe title="The same HTML on a page of its own" sandbox="" [srcdoc]="bare()"></iframe>
+  </section>
+
+  <section aria-label="The HTML it gives back">
+    <h2>
+      The HTML it gives back
+      <span>{{ changes() === 1 ? '1 change' : changes() + ' changes' }}</span>
+    </h2>
+    <pre><code>{{ lines() }}</code></pre>
+  </section>
+</main>

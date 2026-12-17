@@ -1,0 +1,32 @@
+:root {
+  color-scheme: light dark;
+
+  --page: light-dark(#f3f5f4, #101312);
+  --ink: light-dark(#17211d, #e7ece9);
+  --quiet: light-dark(#5b6b64, #93a39c);
+  --line: light-dark(#d5dcd8, #2b3330);
+  --leaf: light-dark(#14705a, #6fcfb2);
+
+  --edna-accent: var(--leaf);
+  --edna-border: var(--line);
+  --edna-surface: light-dark(#ffffff, #171b19);
+  --edna-bar: light-dark(#fafbfa, #1b201e);
+  --edna-hover: light-dark(#e8eeeb, #28302d);
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+}
+
+/* The look of the demo's own note. A host styles the text like any other part of its page. */
+.edna-text aside {
+  margin: 0.9em 0;
+  padding: 0.6em 1em;
+  border-radius: 6px;
+  background: light-dark(#fdf3d7, #3a3320);
+}
