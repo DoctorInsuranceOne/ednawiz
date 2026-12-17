@@ -1,13 +1,21 @@
 // Puts the texts that belong with the package beside it, after it is built.
-import { copyFileSync, readFileSync } from 'node:fs';
+import { copyFileSync, cpSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const built = join(root, 'dist', 'ednawiz');
-for (const file of ['README.md', 'CHANGELOG.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md']) {
+for (const file of [
+  'README.md',
+  'CHANGELOG.md',
+  'LICENSE',
+  'SECURITY.md',
+  'THIRD_PARTY_NOTICES.md',
+]) {
   copyFileSync(join(root, file), join(built, file));
 }
+// The reference goes with the package, so that it can be read where the package is installed.
+cpSync(join(root, 'docs'), join(built, 'docs'), { recursive: true });
 
 // The version being released has to be in the changelog.
 const { version } = JSON.parse(readFileSync(join(built, 'package.json'), 'utf8'));

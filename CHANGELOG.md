@@ -37,5 +37,6 @@ The first version.
 
 - The pictures your app keeps can be chosen from, found by name, and added to.
 - Every label can be replaced, for one editor or for the whole app.
+- The reference is in `docs`, and comes with the package.
 - Angular 21 and 22, with or without zone.js, safe to render on a server. Angular 23 is accepted, but it did not
   exist when this was tested.

@@ -1,0 +1,124 @@
+# The page builder: `<edna-builder>`
+
+A page builder. Blocks are dragged to the page, put side by side or anywhere, sized and styled with no code, and
+each screen width is arranged by itself. It gives back HTML and CSS.
+
+```ts
+import { EdnaBuilder, type EdnaPage } from 'ednawiz/builder';
+```
+
+```html
+<edna-builder [(page)]="page" [setup]="setup" style="height: 100vh" />
+```
+
+## Inputs, outputs and methods
+
+| Name | Type | Default | What it is |
+| --- | --- | --- | --- |
+| `page` | `EdnaPage` | `{ html: '' }` | The page. A model input: bind it with `[(page)]`, or `[page]` and `(pageChange)` |
+| `setup` | `EdnaBuilderSetup` | `pageSetup()` | What the builder offers. **Read once**, when it starts. See [What it offers](builder-setup.md) |
+| `labels` | `Record<string, string>` | `{}` | Words to show instead of the English ones. They win over `provideEdnaWiz` |
+
+| Output | When |
+| --- | --- |
+| `pageChange` | The person changed the page. Several changes made in one go are told once |
+
+| Method | What it does |
+| --- | --- |
+| `read()` | Gives the page as it is at this moment |
+
+## The page
+
+```ts
+interface EdnaPage {
+  html: string;
+  css?: string;
+  project?: unknown; // what opens the page again exactly as it was
+}
+```
+
+- **Show `html` with `css`. Store all three, exactly as given.** See [The saved page](saved-page.md).
+- **Opening is not a change.** `pageChange` is not emitted when a page is opened, even though the builder would
+  write its HTML differently. `page` stays what you gave until the person changes something.
+- **What a person writes in a text is told as it is written**, like any other change.
+- **Giving a new `page` from outside opens it**, when its `html` or `css` differ from what the builder last gave
+  or was given. What could be undone is forgotten.
+- **Any HTML can be opened**: `{ html }` alone, or `{ html, css }`. It is read as well as it can be. See
+  [Opening HTML made elsewhere](saved-page.md#opening-html-made-elsewhere).
+- **An empty page** is `{ html: '' }`.
+
+## Its size, and narrow rooms
+
+The builder is 640 pixels high by default. Give it the height you want:
+
+```html
+<edna-builder [(page)]="page" style="height: calc(100vh - 64px)" />
+```
+
+```css
+edna-builder { --edna-builder-height: 80vh; }
+```
+
+It takes the whole width it is given. With less than 900 pixels of its own width, the list of blocks and the
+settings open over the page, one at a time, from two buttons in its bar. The page itself is always drawn at the
+true width of the screen size that is chosen, and made smaller when there is less room than that.
+
+While the engine loads, the builder says "Opening the page…" (`page.say.loading`).
+
+## What a person does with it
+
+- **Blocks** are dragged from the list to the page, or added by pressing them.
+- **Columns** are made by dropping something at the side of something else. The line between two columns is
+  dragged to change their widths. A column that is emptied goes away.
+- **In line or Freely**, chosen in the bar. In line, what is dropped stands with the rest. Freely, it stays
+  exactly where it is dropped, anywhere in its section, with guides when it is in line with something else. The
+  arrow keys move a free thing by a pixel, and by ten with Shift. Holding Alt at the start of a drag uses the
+  other way once.
+- **Desktop, tablet and phone**, chosen in the bar. What is changed at a width holds for that width and the
+  narrower ones, and never for the wider ones. On the phone, columns stand one under the other and free things
+  are back in line, until somebody arranges them there.
+- **Writing**: press twice on a text, a heading, a button or a table to write in it. The tools of the text editor
+  take the place of the bar while writing. Escape, or a press elsewhere, ends it.
+- **Tables**: the plus signs beside a table add a row or a column, the lines between columns are dragged, and
+  cells are joined and coloured while it is written in. Where a table does not fit, as on a phone, it slides
+  sideways in its own frame and the page stays still.
+- **Links**: a button, a picture or a whole box can open an address, also in a new tab.
+- **Settings** of what is selected are at the right: what it is, its place, text, size, look, the room inside it
+  and around it. A setting changed at a width shows a mark, and can be taken back for that width.
+- **Layers** lists everything on the page, to select what is hard to press.
+- **Undo and redo** are in the bar.
+
+## The kinds of things
+
+Everything on a page is one of these. The kind decides what can be put in it and which settings it has.
+
+| Kind | What it is | In the HTML |
+| --- | --- | --- |
+| Section | A band across the page. Sections stand one under the other | `<section>` with one `<div>` in it, as wide as the content may be |
+| Columns, column | Things side by side | A `<div>` with `display: grid`, and a `<div>` for each column |
+| Box | Holds other things, with its own background and border. It can be a link | `<div>`, or `<a class="edna-link">` when it opens an address |
+| Text | Paragraphs, lists and headings, written as one | `<div>` with them in it |
+| Heading | A single heading or paragraph | `<h1>` to `<h6>`, or `<p>` |
+| Button | A link drawn as a button | `<a href>` |
+| Picture | A picture. It can be a link | `<img>`, or `<a href><img></a>` |
+| Table | Rows and columns of cells | `<div>` with `<table class="edna-table">` in it |
+| Line, space | A line across, and empty room | `<hr>`, and an empty `<div>` with a height |
+| Element | One of [your own](builder-setup.md#elements-of-your-own), drawn by your app from its settings | `<div data-edna="its id">` |
+| HTML | Anything else that was in HTML that was opened. Kept as it is: it can be moved, sized and styled as a whole | As it was |
+
+## The keyboard
+
+- Tab reaches the bar, the lists, the page and the settings. The bar is one stop: the arrow keys move inside it.
+- On the page: Enter writes in what is selected, Escape selects what holds it, Delete removes it, Ctrl (or ⌘) and
+  D copies it, Ctrl (or ⌘) and Z undoes.
+- Alt, Shift and the up or down arrow move what is selected among the things it stands with.
+- The arrow keys move a thing that is placed freely.
+- The list of layers reaches everything on the page without a pointer.
+
+## What the builder does not do
+
+- It does not store anything, and sends nothing anywhere. Saving is your `pageChange` or your Save button.
+- It does not show your app's stylesheet in the page. The page is drawn in a frame of its own, with its own CSS,
+  so it looks in the builder as it will look by itself.
+- It does not write a whole document: no `<html>`, `<head>` or `<body>`. `html` is one `<div>`.
+- It does not run scripts, and keeps no forms. See [Safety](safety.md).

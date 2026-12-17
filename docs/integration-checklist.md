@@ -1,0 +1,150 @@
+# The integration checklist
+
+The steps to put EdnaWiz into an app, in order, and what to check after each. It is written so that a person or
+a coding assistant can follow it from top to bottom.
+
+## Before writing any code: decide
+
+| Question | Where it is explained |
+| --- | --- |
+| Is it a **text** (one string of HTML) or a **page** (sections, columns, widths)? | [README](README.md) |
+| For a text: which parts may it hold? Are there variables? Is it printed (page breaks)? | [The parts](rich-text-parts.md) |
+| For a page: which blocks? Any elements of your own? Free placing, or only in line? Which widths? | [What the builder offers](builder-setup.md) |
+| Where are pictures stored? Is there a store of pictures to choose from? | [Pictures](pictures.md) |
+| Where is the result stored, and in what shape? | Below, and [The saved page](saved-page.md) |
+| Where is the result shown, and by what? Is your own stylesheet there? | [Showing the HTML](rich-text.md#showing-the-html), [Showing a page](saved-page.md#showing-a-page) |
+| What cleans it on the server? | [Safety](safety.md) |
+| Which languages? | [Labels](labels.md) |
+
+### What to store
+
+| Editor | Store | Notes |
+| --- | --- | --- |
+| Text | One string: the HTML | And a cleaned copy, or clean it when it is saved |
+| Page | `html` (string), `css` (string), `project` (JSON), untouched | And the cleaned `html` and `css` that readers get, beside them |
+
+A page that exists already as HTML only, with no `css` and no `project`, opens as it is: nothing has to be
+migrated first. It gets a project the first time it is saved from the builder.
+
+## The steps
+
+### 1. Install
+
+```sh
+npm install ednawiz
+```
+
+Check: `@angular/core` is 21.2 or later. The app builds.
+
+### 2. Make the profile or the setup, once
+
+In a file of its own, as a constant, or in a service when it needs something injected (a picture store).
+
+```ts
+// letter-profile.ts
+export const LETTER: EdnaTextProfile = { parts: [...] };
+```
+
+Check: nothing makes a new profile or setup on each change detection. No `[profile]="{ parts: … }"` in a
+template, no getter that builds one.
+
+### 3. Put the editor on its screen, loaded on demand
+
+Behind a lazy route, or in a component of its own inside `@defer`. Bind `value` or `page`.
+
+Check:
+
+- The first download of the app did not grow by the editor: look at the build's list of chunks.
+- For a builder: it has a height.
+- The screen still renders on the server, when the app does that.
+
+### 4. Open what is stored
+
+Set `value`, or `page` with all three parts.
+
+Check:
+
+- Opening emits nothing: the screen does not show "unsaved changes" for a text or a page nobody touched.
+- A stored page opens exactly as it was built. If it does not, the stored `html` or `css` is not byte for byte
+  what the builder gave (see [The saved page](saved-page.md#store-all-three-as-they-are)).
+- An old text opens with nothing missing: the profile covers everything those texts hold. Try the largest ones.
+
+### 5. Save
+
+On `valueChange` or `pageChange` mark the screen as changed. Save from a button (for a page:
+`builder.read()`), or as people type, debounced.
+
+Check:
+
+- What is saved is the editor's output, untouched.
+- Saving, opening again and saving again with no change gives the same strings.
+
+### 6. Pictures
+
+Give `upload`, and `library` when there is a store to choose from. Check them on the server.
+
+Check:
+
+- A chosen file ends up in your store, and the HTML has its address, not a `data:` address.
+- A file that is too large, and one of the wrong kind, are refused with a sentence.
+- An error from your server shows its message to the person.
+- With `library`: finding by name, "Show more", and a picture added from the computer.
+
+### 7. Clean on the server
+
+Check, by sending them to your own server by hand (not through the editor):
+
+- A `<script>`, an `onclick` and a `javascript:` link do not come back.
+- What the editor writes does come back: `style` attributes, ids, `class`, `data-edna` and its `data-…`.
+- The CSS of a page is cleaned too.
+
+### 8. Show the result
+
+Check:
+
+- It is the cleaned copy that is shown.
+- The looks are there: not Angular's `[innerHTML]` with the plain string.
+- A text's element has `display: flow-root`.
+- A page looks as it did in the builder, at a phone's width too. If it does not, your own stylesheet reaches it:
+  show it in a frame, or accept the difference knowingly.
+
+### 9. Words and looks
+
+Translate the labels (`textLabels`, `builderLabels` give the list), and set the `--edna-…` variables to your
+colours.
+
+Check: your own blocks, elements, settings and groups have their words too. Light and dark both read well.
+
+### 10. Your own elements (pages only)
+
+Check:
+
+- `render` is written with `ednaHtml`, and typing `<b>` into a setting shows `<b>` on the page.
+- The classes in `css` are only yours.
+- The `id` is one you will never change.
+- A page saved with an element opens again and can still be changed by its settings.
+
+## Things that go wrong, and why
+
+| What is seen | Why |
+| --- | --- |
+| The cursor jumps to the start, or undo forgets, while typing | A new `profile` object is made on each change detection |
+| The builder ignores a change of its setup | The setup is read once. Make the builder again |
+| "Unsaved changes" right after opening | Something compares the output with what was given. Use `valueChange` and `pageChange` instead |
+| A table, a picture or a colour is gone after a text was opened and saved | The profile has no part for it |
+| The shown HTML has no colours, sizes or columns | It went through Angular's `[innerHTML]` cleaner, or the server's cleaner takes `style` and ids off |
+| A page opens, but not exactly as it was built | Its `html` or `css` was changed after the builder wrote them, so the project was left |
+| A page looks different where it is shown | Your own stylesheet reaches it there. The builder draws it in a frame without it |
+| The phone arrangement does not show in a narrow column | The widths are media queries on the window. Show the page in a frame |
+| The builder is a thin strip, or cut off | It has no height, or the height of what holds it is not set |
+| A part of your own does nothing, or the editor fails to start | Often: Tiptap was imported from `@tiptap/core`, not from `ednawiz/rich-text` |
+| A link to `/about` is refused in a text | `links()` accepts whole addresses only. A page's buttons accept `/`, `#` and `.` |
+| The HTML is huge | Pictures are written into it. Give `upload` |
+| An element of your own shows its old drawing to readers | `render` changed, and the page was not saved again. Open it and save `read()` |
+
+## What 0.1 does not have
+
+So that nobody looks for it: comments and tracked changes, working together at the same time, a spelling checker
+of its own, captions under pictures, video blocks, forms on a page, animations, a way to
+load web fonts into a page, an inliner of CSS for mail programs, and web components that run their own script
+inside a page.

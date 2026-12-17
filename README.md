@@ -10,7 +10,11 @@ EdnaWiz stores nothing and sends nothing: there is no server behind it, no accou
 
 | EdnaWiz | Angular |
 | --- | --- |
-| 0.1 | 21 and 22 |
+| 0.1 | 21.2 to 23 (tried with 21 and 22) |
+
+**The whole reference is in [docs](docs/README.md)**: both editors, the saved page, pictures, labels, looks,
+safety, recipes, and a checklist for putting it into an app. It comes with the package too, in
+`node_modules/ednawiz/docs`. This page is the short version.
 
 ## Getting started
 
