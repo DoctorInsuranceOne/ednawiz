@@ -61,7 +61,7 @@ export const SAMPLES: readonly Sample[] = [
     id: 'page',
     name: 'Everything',
     about:
-      'Drag the picture, or take its corners. Drag any block by the grip at its left. Press a table or a picture for its tools.',
+      'Drag the picture, or take its corners, and write in its caption. Drag any block by the grip at its left. Press a table, a picture or the columns for their tools.',
     profile: {
       parts: [
         ...fullTextProfile().parts.map((part) =>
@@ -71,7 +71,7 @@ export const SAMPLES: readonly Sample[] = [
         sourceCode(),
       ],
     },
-    html: `<h1>The garden in spring</h1><p>The gate opens at <strong>nine</strong>. Come early: the <span style="color: #b91c1c">tulips</span> close when the sun is high, and the path by the pond is <em>narrow</em>.</p><img src="${FLOWER}" alt="Five tulips in a field" style="float: right; margin: 0 0 8px 16px; width: 230px"><p>The long border was planted in 1931 and has been in flower every April since. The tulips are lifted in June, dried in the old coach house and planted again in November, when the beds have been dug.</p><aside>Dogs are welcome on a lead.</aside><h2>What is in flower</h2><table><tbody><tr><th><p>Month</p></th><th><p>Where</p></th><th><p>What</p></th></tr><tr><td><p>April</p></td><td><p>The long border</p></td><td><p>Tulips, wallflowers</p></td></tr><tr><td><p>May</p></td><td><p>The walled garden</p></td><td><p>Peonies, irises</p></td></tr></tbody></table><ul><li><p>Plant sales on Saturdays</p></li><li><p>Guided walks at eleven</p></li></ul><blockquote><p>A garden is never finished.</p></blockquote><p>Write to <a href="mailto:garden@example.com">the gardeners</a> with a question.</p>`,
+    html: `<h1>The garden in spring</h1><p>The gate opens at <strong>nine</strong>. Come early: the <span style="color: #b91c1c">tulips</span> close when the sun is high, and the path by the pond is <em>narrow</em>.</p><figure style="float: right; margin: 0 0 8px 16px; width: 230px; max-width: 100%"><img src="${FLOWER}" alt="Five tulips in a field" width="230" style="display: block; width: 100%; height: auto"><figcaption style="margin-top: 6px; font-size: 0.875em; line-height: 1.4; color: #6b7280; text-align: center">Tulips in the long border, <em>April</em></figcaption></figure><p>The long border was planted in 1931 and has been in flower every April since. The tulips are lifted in June, dried in the old coach house and planted again in November, when the beds have been dug.</p><aside>Dogs are welcome on a lead.</aside><h2>How to get here</h2><div data-columns style="display: flex; flex-wrap: wrap; gap: 24px; clear: both"><div style="flex: 1 1 0%; min-width: min(220px, 100%)"><h3>By train</h3><p>Ten minutes on foot from the station, along the river.</p></div><div style="flex: 1 1 0%; min-width: min(220px, 100%)"><h3>By car</h3><p>The car park is behind the old mill. It is free on weekdays.</p></div></div><h2>What is in flower</h2><table><tbody><tr><th><p>Month</p></th><th><p>Where</p></th><th><p>What</p></th></tr><tr><td><p>April</p></td><td><p>The long border</p></td><td><p>Tulips, wallflowers</p></td></tr><tr><td><p>May</p></td><td><p>The walled garden</p></td><td><p>Peonies, irises</p></td></tr></tbody></table><ul><li><p>Plant sales on Saturdays</p></li><li><p>Guided walks at eleven</p></li></ul><blockquote><p>A garden is never finished.</p></blockquote><p>Write to <a href="mailto:garden@example.com">the gardeners</a> with a question.</p>`,
   },
   {
     id: 'letter',

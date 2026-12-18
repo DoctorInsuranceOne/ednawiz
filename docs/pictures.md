@@ -13,7 +13,7 @@ pageSetup({ pictures: { upload, library, maxBytes, types, accepts } })
 
 ```ts
 interface EdnaPictureOptions {
-  upload?: (file: File) => Promise<string>;
+  upload?: (file: File) => Promise<string | EdnaPicture>;
   library?: (query: EdnaPictureQuery) => Promise<EdnaPicturePage>;
   maxBytes?: number;
   types?: string[];
@@ -21,8 +21,8 @@ interface EdnaPictureOptions {
 }
 ```
 
-The types are exported from `ednawiz`: `EdnaPictureOptions`, `EdnaPicture`, `EdnaPictureQuery`,
-`EdnaPicturePage`.
+The types are exported from `ednawiz`: `EdnaPictureOptions`, `EdnaPicture`, `EdnaPictureSource`,
+`EdnaPictureQuery`, `EdnaPicturePage`.
 
 ## Where a picture can come from
 
@@ -48,8 +48,52 @@ upload: async (file) => {
   `throw new Error('You have no room left for pictures.')`. An error with no message shows "The picture could not
   be read."
 - Answer with an address that your own `accepts` would accept.
+- An app that keeps each picture in several formats answers with all of them. See
+  [The same picture in other formats](#the-same-picture-in-other-formats).
 - Check the file again on your server: its kind, its size and what is in it. `types` and `maxBytes` are a
   convenience for the person, not a safeguard.
+
+## The same picture in other formats
+
+In the text editor a picture can come with other files of itself: a lighter format for the browsers that know
+it (AVIF, WebP), or sizes that fit the screen. Answer `upload` with a picture instead of an address, or give
+`sources` on the pictures of your `library`:
+
+```ts
+upload: async (file) => {
+  const stored = await this.pictures.store(file); // your server makes the other formats
+  return {
+    src: stored.jpeg,                              // the file every browser can show
+    sources: [
+      { srcset: stored.avif, type: 'image/avif' },
+      { srcset: `${stored.webp} 1x, ${stored.webp2x} 2x`, type: 'image/webp' },
+    ],
+    alt: stored.description,                       // optional: what it shows
+  };
+},
+```
+
+```ts
+interface EdnaPictureSource {
+  srcset: string;  // one address, or several, each with its width or density
+  type?: string;   // 'image/avif'
+  media?: string;  // '(min-width: 800px)'
+  sizes?: string;  // '50vw'
+}
+```
+
+It is written as a `<picture>`: a browser shows the first source it can, and `src` when it can none.
+
+```html
+<picture>
+  <source srcset="/p/gate.avif" type="image/avif">
+  <source srcset="/p/gate.webp 1x, /p/gate@2x.webp 2x" type="image/webp">
+  <img src="/p/gate.jpg" alt="The gate in May">
+</picture>
+```
+
+- Every address in a `srcset` has to pass `accepts`.
+- The builder writes the `src` only: its pictures have no other formats yet.
 
 ## Limits: `maxBytes` and `types`
 

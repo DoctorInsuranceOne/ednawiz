@@ -11,10 +11,12 @@ data: an editor runs in the browser of the person who uses it, and that person c
 
 - It only keeps what its profile allows. Everything else, a `<script>`, an `onclick`, an element no part covers,
   is dropped when a text is opened, pasted or typed in as HTML. Its words stay.
-- A link is only kept when its address is accepted: `http`, `https`, `mailto` and `tel` by default, or what
-  `links({ accepts })` says. `javascript:` and the like are always refused.
+- A link is only kept when its address is accepted: `http`, `https`, `mailto` and `tel` by default, with
+  addresses within the site when `links({ sitePaths: true })` says so, or what `links({ accepts })` says.
+  `javascript:` and the like are always refused. A link on a picture follows the same rule.
 - A picture is only kept when its address is accepted: `http`, `https`, `data:image/` and relative addresses by
-  default, or what `images({ accepts })` says.
+  default, or what `images({ accepts })` says. The other files of a picture (`<source srcset>`) are held to the
+  same rule, address by address.
 
 ### The builder
 
@@ -42,7 +44,9 @@ data: an editor runs in the browser of the person who uses it, and that person c
 1. **Clean the HTML on your server**, with a cleaner made for it, before storing or showing it: allow the
    elements and attributes you expect (`style`, `id`, `class`, `href`, `src`, `alt`, `title`, `width`, `target`,
    `rel`, `colspan`, `rowspan`, and `data-edna` with the `data-…` of your elements), and only the kinds of
-   address you accept.
+   address you accept. For a text with pictures, tables and columns, that also means the elements `figure`,
+   `figcaption`, `picture` and `source`, and the attributes `srcset`, `type`, `media`, `sizes`, `role` and
+   `data-columns`.
 2. **Clean the CSS of a page too.** A stylesheet can fetch addresses (`url(…)`, `@import`) and cover a page with
    something else. Allow what the builder writes: rules for ids, the page's own table and link rules, media
    queries by width, and the CSS of your own elements, which you can add yourself instead of trusting the copy in

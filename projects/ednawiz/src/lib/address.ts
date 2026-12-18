@@ -14,9 +14,22 @@ export function usualPictures(src: string): boolean {
   return /^(https?:|data:image\/|\/|\.|[^:]*$)/i.test(src.trim());
 }
 
-/** What people leave out when they type an address: 'example.com' and 'ana@example.com'. */
+/** An address within the site the HTML is shown on: '/about', '#prices', '../news' and '?page=2'. */
+export function sitePath(href: string): boolean {
+  return /^(\/(?!\/)|#|\?|\.{1,2}\/)/.test(href.trim());
+}
+
+/** The usual kinds, and addresses within the site. */
+export function usualLinksAndPaths(href: string): boolean {
+  return usualLinks(href) || sitePath(href);
+}
+
+/**
+ * What people leave out when they type an address: 'example.com' and 'ana@example.com'. One that starts
+ * like a place within the site ('/about', '#prices', './news') is left as it was typed.
+ */
 export function completeAddress(typed: string): string {
   const text = typed.trim();
-  if (!text || /^[a-z][a-z0-9+.-]*:/i.test(text)) return text;
+  if (!text || /^[a-z][a-z0-9+.-]*:/i.test(text) || /^(\/|#|\?|\.{1,2}\/)/.test(text)) return text;
   return /^[^\s/@]+@[^\s/@]+\.[^\s/@]+$/.test(text) ? `mailto:${text}` : `https://${text}`;
 }

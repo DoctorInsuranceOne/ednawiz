@@ -119,7 +119,8 @@ function fitted(part: EdnaTextPart): EdnaTextPart {
   return {
     ...part,
     // It is there already, and it is taken away from the page and not from itself.
-    tools: part.tools?.filter(({ id }) => id !== 'table' && id !== 'tableDelete'),
+    // A table of the page takes its lines from the page's own rules, and is not put in another one.
+    tools: part.tools?.filter(({ id }) => !['table', 'tableDelete', 'tableLayout'].includes(id)),
     extensions: part.extensions?.map((each) =>
       each.name === 'table'
         ? (each as TiptapNode)

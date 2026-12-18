@@ -11,6 +11,8 @@ export type Step =
   | { readonly press: number }
   | { readonly type: string }
   | { readonly enter: true }
+  /** Any other key, by its name: 'Backspace', 'Delete'. */
+  | { readonly key: string }
   /** Uses a tool: a value for a list or a colour, 'rows x columns' for a grid, the fields of a form. */
   | { readonly tool: string; readonly value?: string | null | Readonly<Record<string, string>> };
 
@@ -26,6 +28,12 @@ export function bareEditor(profile: EdnaTextProfile, html: string): Editor {
   return editor;
 }
 
+/** A key as the editor gets it from the keyboard: each part may say what it does where the cursor is. */
+export function pressKey(editor: Editor, key: string): void {
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+  editor.view.someProp('handleKeyDown', (handle) => handle(editor.view, event));
+}
+
 export function doStep(editor: Editor, profile: EdnaTextProfile, step: Step): void {
   if ('select' in step) {
     editor.commands.setTextSelection({ from: step.select[0], to: step.select[1] });
@@ -35,10 +43,9 @@ export function doStep(editor: Editor, profile: EdnaTextProfile, step: Step): vo
   } else if ('type' in step) {
     editor.commands.command(({ tr }) => !!tr.insertText(step.type));
   } else if ('enter' in step) {
-    editor.commands.first(({ commands }) => [
-      () => commands.splitListItem('listItem'),
-      () => commands.splitBlock(),
-    ]);
+    pressKey(editor, 'Enter');
+  } else if ('key' in step) {
+    pressKey(editor, step.key);
   } else {
     const tool = textTools(profile).find(({ id }) => id === step.tool);
     const { value } = step;

@@ -43,7 +43,7 @@ textSize([
 | --- | --- | --- | --- |
 | `alignment()` | None | `alignLeft`, `alignCenter`, `alignRight`, `alignJustify` | Where the lines stand, on paragraphs and headings |
 | `lineSpacing(options)` | A list of `{ value, label }` | `lineSpacing` | The room between lines, as a `line-height` style. By default the page's own, 1, 1.5 and 2 |
-| `lists()` | None | `bulletList`, `orderedList` | Lists with bullets and with numbers |
+| `lists()` | None | `bulletList`, `orderedList` | Lists with bullets and with numbers. With `headings()` in the profile, a list item may start with a heading |
 | `indent()` | None | `indent`, `outdent` | Moves paragraphs in from the left, and list items a level down |
 | `quote()` | None | `quote` | A quote (`<blockquote>`) |
 | `rule()` | None | `rule` | A line across the page (`<hr>`) |
@@ -54,12 +54,19 @@ textSize([
 | Option | Type | Default |
 | --- | --- | --- |
 | `accepts` | `(href: string) => boolean` | `http`, `https`, `mailto` and `tel` |
+| `sitePaths` | `boolean` | `false`. When true, addresses within the site are accepted too: `/about`, `#prices`, `../news`, `?page=2` |
 | `newTab` | `boolean` | `false`. When true, links are written with `target="_blank" rel="noopener noreferrer"` |
 
 - An address that is not accepted is never written, and is taken off text that is pasted or opened: its words stay.
 - `javascript:` and the like are refused whatever `accepts` says.
 - What is typed without a kind gets one: `example.com` becomes `https://example.com`, and `ana@example.com` becomes
-  `mailto:ana@example.com`.
+  `mailto:ana@example.com`. What starts like a place within the site (`/`, `#`, `?`, `./`, `../`) is left as it
+  was typed.
+- **Addresses within the site are off by default.** A link to `/about` leads nowhere when the same text is shown
+  somewhere else, such as in an email. For texts that are only shown on your own site, such as a blog entry, give
+  `links({ sitePaths: true })`. An address that starts with `//` names another site, and is not one of them.
+- `accepts` decides alone when it is given: `sitePaths` then says nothing.
+- **A link on a picture follows the same rule** as a link in the text: what `links()` of the same profile accepts.
 - Tool `link`, with the field `link.href`. Sentences: `link.empty`, `link.refused`.
 
 ## Pictures: `images(options)`
@@ -74,29 +81,69 @@ images({
 
 | Option | Type | Default |
 | --- | --- | --- |
-| `upload` | `(file: File) => Promise<string>` | None: the picture is written inside the HTML, as a `data:` address |
+| `upload` | `(file: File) => Promise<string \| EdnaPicture>` | None: the picture is written inside the HTML, as a `data:` address |
 | `library` | `(query) => Promise<{ pictures, next? }>` | None: no button for your own pictures |
 | `maxBytes` | `number` | 2 MB |
 | `types` | `string[]` | PNG, JPEG, GIF, WebP and AVIF |
 | `accepts` | `(src: string) => boolean` | `http`, `https`, `data:image/` and relative addresses |
 | `widths` | A list of `{ value, label }` | Its own width, 25%, 50%, 75% and 100% |
+| `captionLook` | `string`, as in a `style` attribute | Small, grey and centred, 6 pixels under the picture |
 
 A picture is chosen from the computer, dropped on the text, pasted, typed as an address, or taken from your own
 pictures. It is resized by its corners and dragged anywhere in the text, also to a side, where the text runs
-around it. The tools beside a selected picture set its width, where it stands, what it shows (`alt`), its link,
-and replace it.
+around it. The tools beside a selected picture set its width, where it stands, what it shows (`alt`), its
+caption, its link, and replace it.
 
-All of the options but `widths` are explained in [Pictures](pictures.md). Without `upload`, a picture makes the
-HTML as heavy as the file: give `upload` wherever the HTML is stored.
+All of the options but `widths` and `captionLook` are explained in [Pictures](pictures.md). Without `upload`, a
+picture makes the HTML as heavy as the file: give `upload` wherever the HTML is stored.
 
 Tools: `image` (fields `image.file`, `image.src`, button `image.library`), and beside a picture `imageWidth`,
-`imageAlt`, `imageLink`, `imageReplace` and the places it can stand in.
+`imageAlt`, `imageCaption`, `imageLink`, `imageReplace` and the places it can stand in. Sentences: `image.empty`,
+`image.captionHere` (what an empty caption says).
+
+### Captions
+
+`imageCaption` gives the selected picture a caption and puts the cursor in it; pressed again, it takes the
+caption away. A caption is one line of text like any other: it can have bold words and links, and whatever
+else the profile allows inside a line.
+
+- Enter in a caption goes on in a new paragraph under the picture.
+- Backspace in an empty caption takes the caption away.
+- A caption stays a caption: it cannot be made a heading, a list or a quote.
+- A caption with nothing in it is not written.
+- A picture with a caption is written as a `<figure>`. Its width and its place are then on the `<figure>`, so the
+  caption is as wide as the picture and goes to the side with it.
+- A `<figure>` from somewhere else is read the same way. Paragraphs in its `<figcaption>` become one line.
+
+```ts
+images({ captionLook: 'margin-top: 4px; font-size: 0.8em; font-style: italic; text-align: left' });
+```
+
+### The same picture in other formats
+
+A picture can come with other files of itself: a lighter format for the browsers that know it, or a size that
+fits the screen. It is then written as a `<picture>` with a `<source>` for each, and the plain file as its
+`<img>`. See [Pictures](pictures.md#the-same-picture-in-other-formats) for how your app gives them.
+
+- A `<picture>` in a text that is opened is kept, with the `srcset`, `type`, `media` and `sizes` of each source.
+- Every address in a `srcset` has to be accepted by `accepts`, or that source is dropped.
+- When another picture takes its place, its other files go, unless the new one brings its own.
+- In the editor the plain file is shown.
+
+### What a picture is written as
+
+| The picture has | It is written as |
+| --- | --- |
+| Nothing else | `<img>` |
+| A link | `<a href><img></a>` |
+| Other formats | `<picture><source>…<img></picture>` |
+| A caption | `<figure>…<figcaption>…</figcaption></figure>`, with any of the above inside |
 
 ## Tables: `tables(options)`
 
 | Option | Type | Default |
 | --- | --- | --- |
-| `looks` | `{ table?, cell?, header? }`, each as in a `style` attribute | See below |
+| `looks` | `{ table?, cell?, header?, layoutCell? }`, each as in a `style` attribute | See below |
 | `colors` | A list of `#rrggbb` | Ten light colours for the background of cells |
 | `className` | `string` | None. A class written on every table |
 
@@ -107,6 +154,7 @@ tables({
     table: 'border-collapse: collapse; table-layout: fixed',
     cell: 'padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top',
     header: 'background-color: #f8f9fb; text-align: left', // on top of `cell`
+    layoutCell: 'padding: 6px 10px; vertical-align: top',   // a cell of a table that only lays things out
   },
 });
 
@@ -115,8 +163,51 @@ tables({ looks: {}, className: 'our-table' });
 ```
 
 The tool `table` opens a grid to choose rows and columns from. The tools for the table the cursor is in stand
-beside it: rows, columns, joining and splitting cells, the colour of cells (`cellColor`), deleting it
-(`tableDelete`). Tab goes to the next cell. A table cannot hold another table.
+beside it: rows, columns, joining and splitting cells, the colour of cells (`cellColor`), making it a table that
+only lays things out (`tableLayout`), deleting it (`tableDelete`). Tab goes to the next cell.
+
+- **A table can stand in a cell of another table.** The tools then belong to the table the cursor is in: the
+  inner one while the cursor is in it, the outer one from any of its other cells.
+- **A table that only lays things out** has no lines and no header cells, and is written with
+  `role="presentation"`, so a screen reader does not announce it as a table of figures. In the editor its cells
+  are shown with faint lines, which are not in the HTML. `tableLayout` turns it on and off; turning it on makes
+  the header cells plain ones. A table with `role="presentation"` or `role="none"` in a text that is opened is
+  read as one.
+- For side-by-side text on a web page, [columns](#columns-columnsoptions) are the better tool: they go under
+  each other on a phone, which a table does not.
+
+## Columns: `columns(options)`
+
+Blocks of text and pictures side by side. Each column is written in like the page itself, and holds anything the
+page holds. On a page too narrow for all of them, as on a phone, the columns go under each other by themselves:
+no stylesheet and no media query is needed, because it is written on the columns.
+
+| Option | Type | Default |
+| --- | --- | --- |
+| `most` | `number` | `4`. The most columns side by side |
+| `gap` | `string`, as in CSS | `'24px'`. The room between two columns |
+| `narrowest` | `string`, as in CSS | `'220px'`. Narrower than this, the columns go under each other |
+
+- The menu `sideBySide` puts in two, three or four (`sideBySide2`, `sideBySide3`, `sideBySide4`).
+- Beside the columns the cursor is in: `sideAdd` (one more, after this one), `sideWidths` (all the same, the
+  first one wider, the last one wider), `sideUndo` (everything under each other again, with nothing lost) and
+  `sideRemove` (deletes this column and what is in it; with one column left, there are no columns any more).
+- The blocks inside a column are moved by their grip like any other, also from one column to another.
+- Columns are not put inside columns.
+- Columns start under a picture that has text around it.
+
+They are written as a `<div data-columns>` with a `<div>` for each column:
+
+```html
+<div data-columns="" style="display: flex; flex-wrap: wrap; gap: 24px; clear: both;">
+  <div style="flex: 1 1 0%; min-width: min(220px, 100%);"><p>…</p></div>
+  <div style="flex: 2 1 0%; min-width: min(220px, 100%);"><p>…</p></div> <!-- the wider one -->
+</div>
+```
+
+The `data-columns` attribute is how they are found when the text is opened again: a cleaner on your server has
+to keep it. Columns are for web pages. Most mail programs do not lay them out: for an email, use a table that
+only lays things out.
 
 ## Moving blocks: `arrange()`
 

@@ -138,13 +138,14 @@ Check:
 | The phone arrangement does not show in a narrow column | The widths are media queries on the window. Show the page in a frame |
 | The builder is a thin strip, or cut off | It has no height, or the height of what holds it is not set |
 | A part of your own does nothing, or the editor fails to start | Often: Tiptap was imported from `@tiptap/core`, not from `ednawiz/rich-text` |
-| A link to `/about` is refused in a text | `links()` accepts whole addresses only. A page's buttons accept `/`, `#` and `.` |
+| A link to `/about` is refused in a text | `links()` accepts whole addresses only, unless it is made with `links({ sitePaths: true })`. A page's buttons accept `/`, `#` and `.` |
+| Columns or a caption are gone after the HTML went through the server | Its cleaner takes off `data-columns`, `figure` or `figcaption`. See [Safety](safety.md) |
 | The HTML is huge | Pictures are written into it. Give `upload` |
 | An element of your own shows its old drawing to readers | `render` changed, and the page was not saved again. Open it and save `read()` |
 
-## What 0.1 does not have
+## What it does not have
 
 So that nobody looks for it: comments and tracked changes, working together at the same time, a spelling checker
-of its own, captions under pictures, video blocks, forms on a page, animations, a way to
-load web fonts into a page, an inliner of CSS for mail programs, and web components that run their own script
-inside a page.
+of its own, video blocks, find and replace, forms on a page, animations, a way to load web fonts into a page, an
+inliner of CSS for mail programs, and web components that run their own script inside a page. In the builder,
+pictures have no captions and no other formats yet: those are in the text editor.

@@ -431,4 +431,16 @@ export const EDNA_ICONS = {
     ['line', { x1: '3', x2: '8', y1: '12', y2: '12' }],
     ['line', { x1: '3', x2: '21', y1: '19', y2: '19' }],
   ],
+  tableLayout: [
+    ['rect', { x: '3', y: '3', width: '18', height: '18', rx: '2', 'stroke-dasharray': '3 3' }],
+    ['line', { x1: '12', x2: '12', y1: '3', y2: '21', 'stroke-dasharray': '3 3' }],
+  ],
+  caption: [
+    ['rect', { x: '3', y: '3', width: '18', height: '12', rx: '2' }],
+    ['line', { x1: '7', x2: '17', y1: '20', y2: '20' }],
+  ],
+  sideBySide: [
+    ['rect', { x: '3', y: '4', width: '7', height: '16', rx: '1' }],
+    ['rect', { x: '14', y: '4', width: '7', height: '16', rx: '1' }],
+  ],
 } as const satisfies Record<string, EdnaIconShapes>;

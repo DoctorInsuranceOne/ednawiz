@@ -89,10 +89,14 @@ page and in most programs that read HTML, with no stylesheet of EdnaWiz.
 | Sizes, colours, fonts, alignment, room between lines | `style` on the element or on a `span` |
 | Colours | Always as `#1d4ed8`, never `rgb(…)` |
 | A picture | `<img src alt title width style>`, inside `<a href>` when it is a link |
+| A picture with other formats | `<picture>` with a `<source srcset type media sizes>` for each, and the `<img>` |
+| A picture with a caption | `<figure style>` with the picture and a `<figcaption style>`. Its width and its place are on the `<figure>` |
 | A picture's width | `style="width: 320px; max-width: 100%; height: auto"` and, for pixels, `width="320"` too |
 | A picture on a line of its own | `display: block`, with `margin-left: auto` and `margin-right: auto` (centre) or `0` (right) |
 | A picture with the text around it | `float: left; margin: 0 16px 8px 0`, or `float: right; margin: 0 0 8px 16px` |
 | A table | The looks from `tables({ looks })` on the `table`, each `td` and each `th` |
+| A table that only lays things out | The same, with `role="presentation"`, no `th` and no lines |
+| Columns | `<div data-columns style="display: flex; flex-wrap: wrap; …">` with a `<div style="flex: …">` for each |
 | The text of a list item or a cell | Directly in the `li`, `td` or `th`: the paragraph around a plain one is taken off |
 | A variable | Its text and nothing else: `{{first_name}}` |
 | A new page | `<div style="break-before: page"></div>`, or what `pageBreak()` was told |

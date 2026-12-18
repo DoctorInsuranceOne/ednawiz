@@ -59,9 +59,12 @@ editor and its profile in a component of their own and defer that.
 ## `<edna-rich-text>`
 
 - **Pictures** are resized by their corners and dragged anywhere, also to a side, with the text running around
-  them. They can be centred, described, linked and replaced.
+  them. They can be centred, described, linked and replaced, have a caption written under them, and come in
+  lighter formats for the browsers that know them.
 - **Any block** is moved by the grip at its left, or with Alt, Shift and the up or down arrow.
-- **Tables** have rows, columns, joined cells, colours and headers, from tools that stand beside the table.
+- **Tables** have rows, columns, joined cells, colours and headers, from tools that stand beside the table. A
+  table can stand in a cell of another, and can be one that only lays things out, with no lines.
+- **Columns** put text and pictures side by side, and go under each other on a phone by themselves.
 - It works with a mouse, a pen, a finger and the keyboard.
 
 | Input | Type | What it is |
@@ -106,9 +109,10 @@ export const comment: EdnaTextProfile = {
 | `clearStyles()` | Takes the looks off again |
 | `alignment()`, `lineSpacing(options)`, `indent()` | Where the lines stand, the room between them, how far in |
 | `lists()`, `quote()`, `rule()`, `codeBlock()` | Lists, a quote, a line across the page, a block of code |
-| `links({ accepts, newTab })` | Links. By default `http`, `https`, `mailto` and `tel` |
-| `images({ upload, library, maxBytes, types, accepts, widths })` | Pictures |
+| `links({ accepts, sitePaths, newTab })` | Links. By default `http`, `https`, `mailto` and `tel`; with `sitePaths`, also `/about` and `#prices` |
+| `images({ upload, library, maxBytes, types, accepts, widths, captionLook })` | Pictures, with captions and other formats |
 | `tables({ looks, colors, className })` | Tables |
+| `columns({ most, gap, narrowest })` | Columns side by side |
 | `arrange()` | The grip, the keys and the tools that move blocks |
 | `pageBreak({ tag, attributes, reads })` | A new page when printed. Not in `fullTextProfile()` |
 | `variables({ list, open, close })` | Names the app fills in later. Not in `fullTextProfile()` |

@@ -2,7 +2,7 @@ import type { Editor } from '@tiptap/core';
 import type { Node } from '@tiptap/pm/model';
 import type { EditorView } from '@tiptap/pm/view';
 import { ɵfollow as follow } from 'ednawiz';
-import { moveBlock } from './blocks';
+import { isWhole, moveBlock } from './blocks';
 import { hostOf } from './host';
 
 /** This much of a block, at each side, is where a picture is dropped beside its text. */
@@ -28,11 +28,12 @@ export interface Carried {
   pressed?(): void;
 }
 
-function holdsTable(node: Node): boolean {
-  if (node.type.spec['tableRole'] === 'table') return true;
+/** Columns do not go into columns: there would be no room left to read. */
+function holdsColumns(node: Node): boolean {
+  if (node.type.name === 'columns') return true;
   let holds = false;
   node.descendants((each) => {
-    if (each.type.spec['tableRole'] === 'table') holds = true;
+    if (each.type.name === 'columns') holds = true;
     return !holds;
   });
   return holds;
@@ -55,14 +56,14 @@ export function landingAt(
   });
   if (!at) return null;
   const { doc } = view.state;
-  const $pos = doc.resolve(at.inside >= 0 && doc.nodeAt(at.inside)?.isAtom ? at.inside : at.pos);
-  const table = holdsTable(carried.node);
+  const $pos = doc.resolve(at.inside >= 0 && isWhole(doc.nodeAt(at.inside)) ? at.inside : at.pos);
+  const columns = holdsColumns(carried.node);
 
   for (let depth = $pos.depth; depth >= 0; depth--) {
     const parent = $pos.node(depth);
     const index = $pos.index(depth);
     if (!parent.canReplaceWith(index, index, carried.node.type)) continue;
-    if (table && insideTable($pos, depth)) continue; // no tables in tables
+    if (columns && insideColumn($pos, depth)) continue;
     if (depth > 0 && atEdge(view, $pos, depth, y)) continue;
     // The block under the pointer, or the last one when the pointer is below them all.
     const child = Math.min(index, parent.childCount - 1);
@@ -114,9 +115,9 @@ function atEdge(
   return y < box.top + edge || y > box.bottom - edge;
 }
 
-function insideTable($pos: ReturnType<Node['resolve']>, depth: number): boolean {
+function insideColumn($pos: ReturnType<Node['resolve']>, depth: number): boolean {
   for (let each = depth; each > 0; each--) {
-    if ($pos.node(each).type.spec['tableRole']) return true;
+    if ($pos.node(each).type.name === 'column') return true;
   }
   return false;
 }
@@ -129,7 +130,7 @@ function ghostOf(view: EditorView, carried: Carried): HTMLElement {
   ghost.popover = 'manual';
   const element = view.nodeDOM(carried.pos) as HTMLElement | null;
   const image = element?.querySelector?.('img');
-  if (image && carried.node.isAtom) {
+  if (image && isWhole(carried.node)) {
     const small = document.createElement('img');
     small.src = image.src;
     ghost.append(small);

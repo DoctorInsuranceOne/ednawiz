@@ -233,6 +233,41 @@
   font-weight: 700;
 }
 
+/* A table that only lays things out has no lines: here it shows where its cells are. */
+:where(.edna-text) :where(.edna-layout) :where(td, th) {
+  border: 1px dashed var(--_border);
+  background: none;
+  font-weight: inherit;
+}
+
+/* A cell of a table inside it has its own lines again. */
+:where(.edna-text) :where(.edna-layout) :where(.tableWrapper:not(.edna-layout)) :where(td, th) {
+  border: 1px solid var(--_border);
+}
+
+:where(.edna-text) :where(.edna-layout) :where(.tableWrapper:not(.edna-layout)) :where(th) {
+  background: var(--_bar);
+  font-weight: 700;
+}
+
+/* Columns are written as they will be shown. Here a faint line shows where each one is. */
+:where(.edna-text) :where([data-columns]) {
+  margin: 0.8em 0;
+}
+
+.edna-text [data-columns] > div {
+  outline: 1px dashed var(--_border);
+  outline-offset: 5px;
+}
+
+:where(.edna-text) :where([data-columns] > div) > :where(:first-child) {
+  margin-top: 0;
+}
+
+:where(.edna-text) :where([data-columns] > div) > :where(:last-child) {
+  margin-bottom: 0;
+}
+
 /* After the rules above, which are as weak as this one. */
 :where(.edna-text) > :where(:first-child) {
   margin-top: 0;
@@ -305,13 +340,29 @@
 
 /* A picture, with its corners. What it is in the HTML is written on it; this is the same, to edit. */
 .edna-picture {
-  position: relative;
   width: fit-content;
   max-width: 100%;
   margin: 0.7em 0;
+}
+
+.edna-picture__frame {
+  position: relative;
   line-height: 0;
   cursor: grab;
   user-select: none;
+}
+
+/* The caption is text like any other: its looks are written on it, as they are in the HTML. */
+.edna-picture__caption {
+  cursor: text;
+}
+
+.edna-picture__caption figcaption:has(> br:only-child)::before {
+  float: left;
+  height: 0;
+  color: var(--_muted);
+  content: var(--edna-caption-hint, '');
+  pointer-events: none;
 }
 
 .edna-picture img {
@@ -375,7 +426,7 @@
   display: none;
 }
 
-.edna-rich-text--readonly .edna-picture {
+.edna-rich-text--readonly .edna-picture__frame {
   cursor: default;
 }
 

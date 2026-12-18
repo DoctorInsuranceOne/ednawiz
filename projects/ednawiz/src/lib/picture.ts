@@ -1,6 +1,23 @@
+/**
+ * The same picture as another file, for the browsers that can show it: a newer format that is lighter, or
+ * a size that fits the screen. It is written as a `<source>` of a `<picture>`.
+ */
+export interface EdnaPictureSource {
+  /** As in the `srcset` attribute: one address, or several, each with its width. */
+  readonly srcset: string;
+  /** The kind of file, such as 'image/avif'. */
+  readonly type?: string;
+  /** When it is the one to show, as in the `media` attribute. */
+  readonly media?: string;
+  /** How wide it is shown, as in the `sizes` attribute. */
+  readonly sizes?: string;
+}
+
 /** A picture the app keeps. */
 export interface EdnaPicture {
   readonly src: string;
+  /** Other files of the same picture. A browser shows the first one it can, and `src` when it can none. */
+  readonly sources?: readonly EdnaPictureSource[];
   /** Shown under it, and what it is found by. */
   readonly name?: string;
   /** What it shows, for people who cannot see it. It goes with the picture when it is chosen. */
@@ -32,9 +49,10 @@ export interface EdnaPictureOptions {
   /**
    * Stores a picture somewhere and answers with its address. Without it, the picture itself is written
    * inside the HTML (a `data:` address), which makes the HTML as heavy as the picture. Reject to refuse
-   * the file: the error's message is shown.
+   * the file: the error's message is shown. An app that keeps the picture in several formats answers with
+   * all of them: `{ src, sources }`.
    */
-  readonly upload?: (file: File) => Promise<string>;
+  readonly upload?: (file: File) => Promise<string | EdnaPicture>;
   /** Says whether an address may be used for a picture. By default: http, https, data and relative ones. */
   readonly accepts?: (src: string) => boolean;
   /**
@@ -82,7 +100,12 @@ export async function takePicture(
   file: File,
   options: EdnaPictureOptions,
   say: (key: keyof typeof PICTURE_LABELS) => string,
-): Promise<{ readonly src?: string; readonly problem?: string }> {
+): Promise<{
+  readonly src?: string;
+  readonly sources?: readonly EdnaPictureSource[];
+  readonly alt?: string;
+  readonly problem?: string;
+}> {
   const types = pictureTypes(options);
   const maxBytes = options.maxBytes ?? 2 * 1024 * 1024;
   if (!types.includes(file.type)) {
@@ -93,7 +116,10 @@ export async function takePicture(
     return { problem: `${say('image.size')} ${Math.round(maxBytes / 1024)}.` };
   }
   try {
-    return { src: await (options.upload ?? readAsAddress)(file) };
+    const stored = await (options.upload ?? readAsAddress)(file);
+    return typeof stored === 'string'
+      ? { src: stored }
+      : { src: stored.src, sources: stored.sources, alt: stored.alt };
   } catch (error) {
     const reason = options.upload && error instanceof Error ? error.message : '';
     return { problem: reason || say('image.failed') };

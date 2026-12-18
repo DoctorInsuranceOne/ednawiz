@@ -32,12 +32,12 @@ describe('moveBlock', () => {
   });
 
   it('changes what it is told on the way, also when the block stays', () => {
-    const picture = '<p>One</p><img src="/a.png"><p>Two</p>';
+    const picture = '<p>One</p><img src="/a.png"><p>Two</p>'; // the picture is at 5, and ends at 7
     const left = 'style="float: left; margin: 0px 16px 8px 0px;"';
     expect(moved(picture, 5, 0, { placement: 'wrap-left' })).toBe(
       `<img src="/a.png" ${left}><p>One</p><p>Two</p>`,
     );
-    expect(moved(picture, 5, 6, { placement: 'wrap-left' })).toBe(
+    expect(moved(picture, 5, 7, { placement: 'wrap-left' })).toBe(
       `<p>One</p><img src="/a.png" ${left}><p>Two</p>`,
     );
   });
@@ -55,7 +55,7 @@ describe('moveBlock', () => {
 
   it('leaves an empty paragraph in a cell it was the only block of', () => {
     const cell = '<table><tbody><tr><td><img src="/a.png"></td></tr></tbody></table><p>b</p>';
-    expect(moved(cell, 3, 7)).toMatch(/<td[^>]*><\/td>/);
+    expect(moved(cell, 3, 11)).toMatch(/<td[^>]*><\/td>/); // the picture is at 3, and b ends at 11
   });
 });
 

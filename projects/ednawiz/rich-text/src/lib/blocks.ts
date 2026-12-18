@@ -15,11 +15,25 @@ export function elementAt(editor: Editor, pos: number): Element | null {
   return drawn?.nodeType === 1 ? (drawn as Element) : null;
 }
 
-/** The block a place is in: the list item when it is in a list, else the block of the page itself. */
+/** Something the pointer is on as a whole, whatever part of it: a picture, with or without a caption. */
+export function isWhole(node: Node | null | undefined): boolean {
+  return !!node && (node.isAtom || node.type.name === 'image');
+}
+
+/**
+ * The block a place is in: the list item when it is in a list, the block of a column when it is in one,
+ * else the block of the page itself.
+ */
 export function blockAt($pos: ResolvedPos): Block | null {
   for (let depth = $pos.depth; depth > 0; depth--) {
     const node = $pos.node(depth);
-    if (depth === 1 || node.type.name === 'listItem') return { pos: $pos.before(depth), node };
+    if (
+      depth === 1 ||
+      node.type.name === 'listItem' ||
+      $pos.node(depth - 1).type.name === 'column'
+    ) {
+      return { pos: $pos.before(depth), node };
+    }
   }
   const node = $pos.nodeAfter;
   return node ? { pos: $pos.pos, node } : null;

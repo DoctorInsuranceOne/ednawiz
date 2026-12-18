@@ -32,6 +32,7 @@ export {
   quote,
   rule,
 } from './lib/parts/blocks';
+export { type EdnaColumnsOptions, columns } from './lib/parts/columns';
 export { type EdnaImageOptions, type EdnaPlacement, images } from './lib/parts/image';
 export { type EdnaLinkOptions, links } from './lib/parts/link';
 export { type EdnaPageBreakOptions, pageBreak } from './lib/parts/page-break';

@@ -144,6 +144,82 @@ export const LETTER: EdnaTextProfile = {
 Open a text with a profile at least as large as the one it was written with, or what the smaller one does not
 cover is dropped.
 
+## A blog entry
+
+Headings under the entry's own title, links to other pages of the site, pictures with captions in light formats,
+tables and columns:
+
+```ts
+import {
+  type EdnaTextProfile,
+  alignment,
+  arrange,
+  codeBlock,
+  columns,
+  headings,
+  images,
+  links,
+  lists,
+  quote,
+  rule,
+  tables,
+  textStyle,
+} from 'ednawiz/rich-text';
+
+/** What your app keeps of one picture. */
+interface StoredPicture {
+  jpeg: string;
+  webp: string;
+  avif: string;
+}
+
+interface PictureStore {
+  store(file: File): Promise<StoredPicture>;
+}
+
+export function blogEntryProfile(pictures: PictureStore): EdnaTextProfile {
+  return {
+    parts: [
+      headings([2, 3]), // the title is a field of its own, and the page's <h1>
+      textStyle(),
+      alignment(),
+      lists(),
+      quote(),
+      codeBlock(),
+      rule(),
+      links({ sitePaths: true }), // '/en/prices' and '#top', as well as whole addresses
+      images({
+        maxBytes: 8_000_000,
+        upload: async (file) => {
+          const stored = await pictures.store(file);
+          return {
+            src: stored.jpeg,
+            sources: [
+              { srcset: stored.avif, type: 'image/avif' },
+              { srcset: stored.webp, type: 'image/webp' },
+            ],
+          };
+        },
+      }),
+      tables(),
+      columns(),
+      arrange(),
+    ],
+  };
+}
+```
+
+Make it once, in a field: `protected readonly profile = blogEntryProfile(inject(Pictures));`.
+
+- `sitePaths` is for texts that are only shown on your own site. Leave it out for anything that is also sent as
+  an email.
+- An entry written before, with `<figure>`, `<picture>`, tables in tables or tables that only lay things out,
+  opens as it is. Open one and look at the first value the editor gives back after a change, before you rely on
+  it: what the profile has no part for is dropped.
+- Where the entry is shown, give its box `display: flow-root`, and your own rules for headings, quotes and links.
+- On the server, let the cleaner keep `figure`, `figcaption`, `picture`, `source` and `data-columns`. See
+  [Safety](safety.md#what-you-have-to-do).
+
 ## Filling in variables
 
 A variable is plain text in the HTML, so any replacing works. Escape the value:

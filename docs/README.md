@@ -23,7 +23,7 @@ EdnaWiz is two components that share one text engine:
 5. [Labels](labels.md): other languages, and renaming anything.
 6. [Looks](looks.md): colours, sizes, light and dark.
 7. [Safety](safety.md): what EdnaWiz cleans, and what your server still has to do.
-8. [Recipes](recipes.md): forms, a Save button, autosave, tests in your own app.
+8. [Recipes](recipes.md): forms, a Save button, autosave, a blog entry, tests in your own app.
 9. [The integration checklist](integration-checklist.md): the steps and the checks, in order.
 
 ## The ten things to know first
@@ -51,7 +51,7 @@ EdnaWiz is two components that share one text engine:
 
 | EdnaWiz | Angular | Notes |
 | --- | --- | --- |
-| 0.1 | 21.2 to 23 (tried with 21 and 22) | Standalone components, signals, `OnPush`. Works with and without zone.js, and with server rendering |
+| 0.1, 0.2 | 21.2 to 23 (tried with 21 and 22) | Standalone components, signals, `OnPush`. Works with and without zone.js, and with server rendering |
 
 It uses the browser's own popover and `<dialog>`, container queries and `ResizeObserver`, so it needs a browser
 from 2024 or later. Version 0.1 has been used in Chromium browsers. Firefox, Safari and real phones have not been

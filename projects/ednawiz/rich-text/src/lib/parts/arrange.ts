@@ -7,6 +7,7 @@ import {
   copyBlock,
   currentBlock,
   elementAt,
+  isWhole,
   removeBlock,
   stepBlock,
 } from '../blocks';
@@ -75,7 +76,7 @@ function grip(editor: Editor): Plugin {
         const at = view.posAtCoords({ left: Math.max(event.clientX, left), top: event.clientY });
         if (!at) return show(null);
         const { doc } = view.state;
-        const pos = at.inside >= 0 && doc.nodeAt(at.inside)?.isAtom ? at.inside : at.pos;
+        const pos = at.inside >= 0 && isWhole(doc.nodeAt(at.inside)) ? at.inside : at.pos;
         show(blockAt(doc.resolve(pos)));
       };
       const leave = () => show(null);

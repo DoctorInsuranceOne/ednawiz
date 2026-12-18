@@ -1,6 +1,8 @@
 import { type Editor, Extension, getStyleProperty, isValidCSSStyleValue } from '@tiptap/core';
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
-import { NodeSelection } from '@tiptap/pm/state';
+import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
+import { NodeSelection, Plugin } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { EDNA_ICONS, type EdnaIconShapes } from 'ednawiz';
 import { elementAt } from '../blocks';
 import type { EdnaButtonTool, EdnaMenuTool, EdnaTextPart } from '../part';
@@ -24,12 +26,15 @@ export interface EdnaTableLooks {
   readonly cell?: string;
   /** On top of the one for every cell. */
   readonly header?: string;
+  /** For a cell of a table that only lays things out, instead of the two above: it has no lines. */
+  readonly layoutCell?: string;
 }
 
 const LOOKS: EdnaTableLooks = {
   table: 'border-collapse: collapse; table-layout: fixed',
   cell: 'padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top',
   header: 'background-color: #f8f9fb; text-align: left',
+  layoutCell: 'padding: 6px 10px; vertical-align: top',
 };
 
 const COLORS: readonly string[] = [
@@ -45,17 +50,78 @@ const COLORS: readonly string[] = [
   '#d1d5db',
 ];
 
-/** The table the cursor is in, or the one that is selected whole. */
-function tableOf(editor: Editor): Element | null {
+/** The table the cursor is in (the innermost one), or the one that is selected whole. */
+function tableAt(editor: Editor): { readonly pos: number; readonly node: ProseMirrorNode } | null {
   const { selection } = editor.state;
   if (selection instanceof NodeSelection && selection.node.type.name === 'table') {
-    return elementAt(editor, selection.from);
+    return { pos: selection.from, node: selection.node };
   }
   for (let { $from } = selection, depth = $from.depth; depth > 0; depth--) {
-    if ($from.node(depth).type.name === 'table') return elementAt(editor, $from.before(depth));
+    const node = $from.node(depth);
+    if (node.type.name === 'table') return { pos: $from.before(depth), node };
   }
   return null;
 }
+
+function tableOf(editor: Editor): Element | null {
+  const table = tableAt(editor);
+  return table && elementAt(editor, table.pos);
+}
+
+/**
+ * Makes the table one that only lays things out, or one with lines again. A table that lays things out
+ * has no header cells: those say what a column of figures is about.
+ */
+function setLayout(editor: Editor, layout: boolean): void {
+  const table = tableAt(editor);
+  if (!table) return;
+  const { tableCell } = editor.schema.nodes;
+  const change = editor.state.tr.setNodeAttribute(table.pos, 'layout', layout);
+  if (layout && tableCell) {
+    // Only its own cells: a table inside one of them keeps its headers.
+    table.node.forEach((row, rowAt) => {
+      row.forEach((cell, cellAt) => {
+        if (cell.type.name !== 'tableHeader') return;
+        change.setNodeMarkup(table.pos + 1 + rowAt + 1 + cellAt, tableCell, cell.attrs);
+      });
+    });
+  }
+  editor.view.dispatch(change);
+  editor.view.focus();
+}
+
+/** In the editor a table without lines still shows where its cells are. */
+const layoutMarks = Extension.create({
+  name: 'ednaTableLayout',
+  addGlobalAttributes: () => [
+    {
+      types: ['table'],
+      attributes: {
+        layout: {
+          default: false,
+          parseHTML: (element) =>
+            ['presentation', 'none'].includes(element.getAttribute('role') ?? ''),
+          renderHTML: ({ layout }) => (layout ? { role: 'presentation' } : {}),
+        },
+      },
+    },
+  ],
+  addProseMirrorPlugins: () => [
+    new Plugin({
+      props: {
+        decorations: ({ doc }) => {
+          const marks: Decoration[] = [];
+          doc.descendants((node, pos) => {
+            if (node.type.name === 'table' && node.attrs['layout']) {
+              marks.push(Decoration.node(pos, pos + node.nodeSize, { class: 'edna-layout' }));
+            }
+          });
+          return marks.length ? DecorationSet.create(doc, marks) : DecorationSet.empty;
+        },
+      },
+    }),
+  ],
+});
 
 function cellOf(editor: Editor): Record<string, unknown> {
   const name = editor.isActive('tableHeader') ? 'tableHeader' : 'tableCell';
@@ -94,17 +160,27 @@ const cellLook = (usualHeader: string | undefined) =>
 
 function dress(html: HTMLElement, looks: EdnaTableLooks): void {
   for (const table of html.querySelectorAll('table')) {
+    const layout = table.getAttribute('role') === 'presentation';
+    // Only what is its own: a table may stand in a cell of another one.
+    const lists = [...table.children].filter(({ tagName }) => tagName === 'COLGROUP');
     // Without widths of their own the columns share the page, and need no list of them.
-    const sized = [...table.querySelectorAll('col')].some((each) => each.style.width);
+    const sized = lists.some((list) =>
+      [...list.children].some((each) => (each as HTMLElement).style.width),
+    );
     if (!sized) {
-      table.querySelector('colgroup')?.remove();
+      for (const list of lists) list.remove();
       table.setAttribute('style', 'width: 100%');
     }
     addStyle(table, looks.table);
-    for (const cell of table.querySelectorAll('th, td')) {
-      if (cell.tagName === 'TH') addStyle(cell, looks.header);
-      addStyle(cell, looks.cell);
-      unwrapParagraphs(cell);
+    for (const row of table.rows) {
+      for (const cell of row.cells) {
+        if (layout) addStyle(cell, looks.layoutCell);
+        else {
+          if (cell.tagName === 'TH') addStyle(cell, looks.header);
+          addStyle(cell, looks.cell);
+        }
+        unwrapParagraphs(cell);
+      }
     }
   }
 }
@@ -144,6 +220,7 @@ export function tables(options: EdnaTableOptions = {}): EdnaTextPart {
       TableHeader,
       TableCell,
       cellLook(usualHeader),
+      layoutMarks,
     ],
     tools: [
       {
@@ -154,7 +231,6 @@ export function tables(options: EdnaTableOptions = {}): EdnaTextPart {
         icon: EDNA_ICONS.table,
         rows: 6,
         columns: 8,
-        enabled: (editor) => !editor.isActive('table'),
         pick: (editor, rows, cols) =>
           editor.chain().focus().insertTable({ rows, cols, withHeaderRow: true }).run(),
       },
@@ -258,6 +334,16 @@ export function tables(options: EdnaTableOptions = {}): EdnaTextPart {
         colors: options.colors ?? COLORS,
         value: (editor) => (cellOf(editor)['background'] as string | null) ?? null,
         pick: (editor, color) => editor.chain().focus().setCellAttribute('background', color).run(),
+      },
+      {
+        kind: 'button',
+        id: 'tableLayout',
+        label: 'Only to lay things out: no lines',
+        group: 'table',
+        icon: EDNA_ICONS.tableLayout,
+        beside: tableOf,
+        run: (editor) => setLayout(editor, !tableAt(editor)?.node.attrs['layout']),
+        active: (editor) => !!tableAt(editor)?.node.attrs['layout'],
       },
       {
         kind: 'button',

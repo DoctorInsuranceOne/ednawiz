@@ -9,6 +9,7 @@ export type {
   EdnaPictureOptions,
   EdnaPicturePage,
   EdnaPictureQuery,
+  EdnaPictureSource,
 } from './lib/picture';
 export { EDNA_ICONS, type EdnaIconShape, type EdnaIconShapes } from './lib/icons';
 
@@ -22,6 +23,7 @@ export { follow as ɵfollow, type Follow as ɵFollow } from './lib/press';
 export {
   completeAddress as ɵcompleteAddress,
   usualLinks as ɵusualLinks,
+  usualLinksAndPaths as ɵusualLinksAndPaths,
   usualPictures as ɵusualPictures,
 } from './lib/address';
 export {

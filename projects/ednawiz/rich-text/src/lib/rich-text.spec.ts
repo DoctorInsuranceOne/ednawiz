@@ -193,7 +193,8 @@ describe('EdnaRichText', () => {
       await settle();
       expect(text().querySelectorAll('tr').length).toBe(3);
       expect(text().querySelectorAll('th').length).toBe(4);
-      expect(opener('table').disabled).toBe(true); // no tables in tables
+      // A table may stand in a cell of another one.
+      expect(opener('table').disabled).toBe(false);
     });
 
     it('takes a picture from the app, with what it shows', async () => {

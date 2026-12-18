@@ -762,6 +762,453 @@
     "expected": "<h1>Other</h1>"
   },
   {
+    "name": "heading in a list item",
+    "html": "<ul><li>Step one</li></ul>",
+    "steps": [
+      {
+        "select": [4, 4]
+      },
+      {
+        "tool": "block",
+        "value": "h3"
+      }
+    ],
+    "expected": "<ul><li><h3>Step one</h3></li></ul>"
+  },
+  {
+    "name": "table in a cell of another",
+    "html": "<table><tbody><tr><td>a</td></tr></tbody></table>",
+    "steps": [
+      {
+        "select": [4, 4]
+      },
+      {
+        "tool": "table",
+        "value": "1x2"
+      }
+    ],
+    "expected": "<table style=\"border-collapse: collapse; table-layout: fixed; width: 100%\"><tbody><tr><td style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top\"><table style=\"border-collapse: collapse; table-layout: fixed; width: 100%\"><tbody><tr><th style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top; background-color: #f8f9fb; text-align: left\"></th><th style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top; background-color: #f8f9fb; text-align: left\"></th></tr></tbody></table><p style=\"margin: 0\">a</p></td></tr></tbody></table>"
+  },
+  {
+    "name": "table that only lays things out",
+    "html": "<table><tbody><tr><th>a</th><th>b</th></tr><tr><td>c</td><td>d</td></tr></tbody></table>",
+    "steps": [
+      {
+        "select": [4, 4]
+      },
+      {
+        "tool": "tableLayout"
+      }
+    ],
+    "expected": "<table role=\"presentation\" style=\"border-collapse: collapse; table-layout: fixed; width: 100%\"><tbody><tr><td style=\"padding: 6px 10px; vertical-align: top\">a</td><td style=\"padding: 6px 10px; vertical-align: top\">b</td></tr><tr><td style=\"padding: 6px 10px; vertical-align: top\">c</td><td style=\"padding: 6px 10px; vertical-align: top\">d</td></tr></tbody></table>"
+  },
+  {
+    "name": "table with its lines again",
+    "html": "<table role=\"presentation\"><tbody><tr><td>a</td></tr></tbody></table>",
+    "steps": [
+      {
+        "select": [4, 4]
+      },
+      {
+        "tool": "tableLayout"
+      }
+    ],
+    "expected": "<table style=\"border-collapse: collapse; table-layout: fixed; width: 100%\"><tbody><tr><td style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top\">a</td></tr></tbody></table>"
+  },
+  {
+    "name": "picture with a caption",
+    "html": "<p>One</p><img src=\"/a.png\" alt=\"A\"><p>Two</p>",
+    "steps": [
+      {
+        "press": 5
+      },
+      {
+        "tool": "imageCaption"
+      },
+      {
+        "type": "The gate in May"
+      }
+    ],
+    "expected": "<p>One</p><figure style=\"display: block; margin: 0px; width: fit-content; max-width: 100%;\"><img src=\"/a.png\" alt=\"A\" style=\"display: block; max-width: 100%; height: auto;\"><figcaption style=\"margin-top: 6px; font-size: 0.875em; line-height: 1.4; color: #6b7280; text-align: center;\">The gate in May</figcaption></figure><p>Two</p>"
+  },
+  {
+    "name": "caption with a link in bold",
+    "html": "<p>One</p><img src=\"/a.png\" alt=\"A\"><p>Two</p>",
+    "steps": [
+      {
+        "press": 5
+      },
+      {
+        "tool": "imageCaption"
+      },
+      {
+        "type": "By Ana"
+      },
+      {
+        "select": [10, 13]
+      },
+      {
+        "tool": "bold"
+      },
+      {
+        "tool": "link",
+        "value": {
+          "href": "example.com"
+        }
+      }
+    ],
+    "expected": "<p>One</p><figure style=\"display: block; margin: 0px; width: fit-content; max-width: 100%;\"><img src=\"/a.png\" alt=\"A\" style=\"display: block; max-width: 100%; height: auto;\"><figcaption style=\"margin-top: 6px; font-size: 0.875em; line-height: 1.4; color: #6b7280; text-align: center;\">By <a href=\"https://example.com\"><strong>Ana</strong></a></figcaption></figure><p>Two</p>"
+  },
+  {
+    "name": "caption started and left empty",
+    "html": "<p>One</p><img src=\"/a.png\" alt=\"A\"><p>Two</p>",
+    "steps": [
+      {
+        "press": 5
+      },
+      {
+        "tool": "imageCaption"
+      }
+    ],
+    "expected": "<p>One</p><img src=\"/a.png\" alt=\"A\" style=\"display: block;\"><p>Two</p>"
+  },
+  {
+    "name": "caption taken away again",
+    "html": "<p>One</p><img src=\"/a.png\" alt=\"A\"><p>Two</p>",
+    "steps": [
+      {
+        "press": 5
+      },
+      {
+        "tool": "imageCaption"
+      },
+      {
+        "type": "x"
+      },
+      {
+        "tool": "imageCaption"
+      }
+    ],
+    "expected": "<p>One</p><img src=\"/a.png\" alt=\"A\" style=\"display: block;\"><p>Two</p>"
+  },
+  {
+    "name": "captioned picture in the centre, half as wide",
+    "html": "<p>One</p><img src=\"/a.png\" alt=\"A\"><p>Two</p>",
+    "steps": [
+      {
+        "press": 5
+      },
+      {
+        "tool": "imageCaption"
+      },
+      {
+        "type": "Cap"
+      },
+      {
+        "tool": "imageCenter"
+      },
+      {
+        "tool": "imageWidth",
+        "value": "50%"
+      }
+    ],
+    "expected": "<p>One</p><figure style=\"display: block; margin: 0px auto; width: 50%; max-width: 100%;\"><img src=\"/a.png\" alt=\"A\" style=\"display: block; width: 100%; height: auto;\"><figcaption style=\"margin-top: 6px; font-size: 0.875em; line-height: 1.4; color: #6b7280; text-align: center;\">Cap</figcaption></figure><p>Two</p>"
+  },
+  {
+    "name": "Enter in a caption goes on under the picture",
+    "html": "<p>One</p><img src=\"/a.png\" alt=\"A\"><p>Two</p>",
+    "steps": [
+      {
+        "press": 5
+      },
+      {
+        "tool": "imageCaption"
+      },
+      {
+        "type": "Cap"
+      },
+      {
+        "enter": true
+      },
+      {
+        "type": "After"
+      }
+    ],
+    "expected": "<p>One</p><figure style=\"display: block; margin: 0px; width: fit-content; max-width: 100%;\"><img src=\"/a.png\" alt=\"A\" style=\"display: block; max-width: 100%; height: auto;\"><figcaption style=\"margin-top: 6px; font-size: 0.875em; line-height: 1.4; color: #6b7280; text-align: center;\">Cap</figcaption></figure><p>After</p><p>Two</p>"
+  },
+  {
+    "name": "Backspace in an empty caption takes it away",
+    "html": "<p>One</p><img src=\"/a.png\" alt=\"A\"><p>Two</p>",
+    "steps": [
+      {
+        "press": 5
+      },
+      {
+        "tool": "imageCaption"
+      },
+      {
+        "key": "Backspace"
+      },
+      {
+        "tool": "imageCenter"
+      }
+    ],
+    "expected": "<p>One</p><img src=\"/a.png\" alt=\"A\" style=\"display: block; margin-left: auto; margin-right: auto;\"><p>Two</p>"
+  },
+  {
+    "name": "Backspace at the start of a caption leaves it",
+    "html": "<p>One</p><img src=\"/a.png\" alt=\"A\"><p>Two</p>",
+    "steps": [
+      {
+        "press": 5
+      },
+      {
+        "tool": "imageCaption"
+      },
+      {
+        "type": "Cap"
+      },
+      {
+        "select": [7, 7]
+      },
+      {
+        "key": "Backspace"
+      }
+    ],
+    "expected": "<p>One</p><figure style=\"display: block; margin: 0px; width: fit-content; max-width: 100%;\"><img src=\"/a.png\" alt=\"A\" style=\"display: block; max-width: 100%; height: auto;\"><figcaption style=\"margin-top: 6px; font-size: 0.875em; line-height: 1.4; color: #6b7280; text-align: center;\">Cap</figcaption></figure><p>Two</p>"
+  },
+  {
+    "name": "caption that stays a caption",
+    "html": "<p>One</p><img src=\"/a.png\" alt=\"A\"><p>Two</p>",
+    "steps": [
+      {
+        "press": 5
+      },
+      {
+        "tool": "imageCaption"
+      },
+      {
+        "type": "Cap"
+      },
+      {
+        "tool": "block",
+        "value": "h2"
+      },
+      {
+        "tool": "bulletList"
+      },
+      {
+        "tool": "codeBlock"
+      },
+      {
+        "tool": "quote"
+      },
+      {
+        "tool": "alignCenter"
+      },
+      {
+        "tool": "clear"
+      }
+    ],
+    "expected": "<p>One</p><figure style=\"display: block; margin: 0px; width: fit-content; max-width: 100%;\"><img src=\"/a.png\" alt=\"A\" style=\"display: block; max-width: 100%; height: auto;\"><figcaption style=\"margin-top: 6px; font-size: 0.875em; line-height: 1.4; color: #6b7280; text-align: center;\">Cap</figcaption></figure><p>Two</p>"
+  },
+  {
+    "name": "picture described while its caption is written",
+    "html": "<p>One</p><img src=\"/a.png\" alt=\"A\"><p>Two</p>",
+    "steps": [
+      {
+        "press": 5
+      },
+      {
+        "tool": "imageCaption"
+      },
+      {
+        "type": "Cap"
+      },
+      {
+        "tool": "imageAlt",
+        "value": {
+          "alt": "New"
+        }
+      },
+      {
+        "type": "!"
+      }
+    ],
+    "expected": "<p>One</p><figure style=\"display: block; margin: 0px; width: fit-content; max-width: 100%;\"><img src=\"/a.png\" alt=\"New\" style=\"display: block; max-width: 100%; height: auto;\"><figcaption style=\"margin-top: 6px; font-size: 0.875em; line-height: 1.4; color: #6b7280; text-align: center;\">Cap!</figcaption></figure><p>Two</p>"
+  },
+  {
+    "name": "captioned picture moved up",
+    "html": "<p>One</p><img src=\"/a.png\" alt=\"A\"><p>Two</p>",
+    "steps": [
+      {
+        "press": 5
+      },
+      {
+        "tool": "imageCaption"
+      },
+      {
+        "type": "Cap"
+      },
+      {
+        "press": 5
+      },
+      {
+        "tool": "moveUp"
+      }
+    ],
+    "expected": "<figure style=\"display: block; margin: 0px; width: fit-content; max-width: 100%;\"><img src=\"/a.png\" alt=\"A\" style=\"display: block; max-width: 100%; height: auto;\"><figcaption style=\"margin-top: 6px; font-size: 0.875em; line-height: 1.4; color: #6b7280; text-align: center;\">Cap</figcaption></figure><p>One</p><p>Two</p>"
+  },
+  {
+    "name": "captioned picture copied",
+    "html": "<p>One</p><img src=\"/a.png\" alt=\"A\"><p>Two</p>",
+    "steps": [
+      {
+        "press": 5
+      },
+      {
+        "tool": "imageCaption"
+      },
+      {
+        "type": "Cap"
+      },
+      {
+        "press": 5
+      },
+      {
+        "tool": "duplicate"
+      }
+    ],
+    "expected": "<p>One</p><figure style=\"display: block; margin: 0px; width: fit-content; max-width: 100%;\"><img src=\"/a.png\" alt=\"A\" style=\"display: block; max-width: 100%; height: auto;\"><figcaption style=\"margin-top: 6px; font-size: 0.875em; line-height: 1.4; color: #6b7280; text-align: center;\">Cap</figcaption></figure><figure style=\"display: block; margin: 0px; width: fit-content; max-width: 100%;\"><img src=\"/a.png\" alt=\"A\" style=\"display: block; max-width: 100%; height: auto;\"><figcaption style=\"margin-top: 6px; font-size: 0.875em; line-height: 1.4; color: #6b7280; text-align: center;\">Cap</figcaption></figure><p>Two</p>"
+  },
+  {
+    "name": "Backspace after a picture selects it, and again deletes it",
+    "html": "<p>One</p><img src=\"/a.png\" alt=\"A\"><p>Two</p>",
+    "steps": [
+      {
+        "select": [8, 8]
+      },
+      {
+        "key": "Backspace"
+      },
+      {
+        "key": "Backspace"
+      }
+    ],
+    "expected": "<p>One</p><p>Two</p>"
+  },
+  {
+    "name": "picture with other formats, in the centre",
+    "html": "<picture><source srcset=\"/a.avif\" type=\"image/avif\"><img src=\"/a.jpg\"></picture>",
+    "steps": [
+      {
+        "press": 0
+      },
+      {
+        "tool": "imageCenter"
+      }
+    ],
+    "expected": "<picture><source srcset=\"/a.avif\" type=\"image/avif\"><img src=\"/a.jpg\" style=\"display: block; margin-left: auto; margin-right: auto;\"></picture>"
+  },
+  {
+    "name": "two columns",
+    "html": "<p>One</p>",
+    "steps": [
+      {
+        "select": [4, 4]
+      },
+      {
+        "tool": "sideBySide2"
+      },
+      {
+        "type": "Left"
+      }
+    ],
+    "expected": "<p>One</p><div data-columns=\"\" style=\"display: flex; flex-wrap: wrap; gap: 24px; clear: both;\"><div style=\"flex: 1 1 0%; min-width: min(220px, 100%);\"><p>Left</p></div><div style=\"flex: 1 1 0%; min-width: min(220px, 100%);\"><p></p></div></div>"
+  },
+  {
+    "name": "three columns in an empty text",
+    "html": "",
+    "steps": [
+      {
+        "tool": "sideBySide3"
+      },
+      {
+        "type": "A"
+      }
+    ],
+    "expected": "<div data-columns=\"\" style=\"display: flex; flex-wrap: wrap; gap: 24px; clear: both;\"><div style=\"flex: 1 1 0%; min-width: min(220px, 100%);\"><p>A</p></div><div style=\"flex: 1 1 0%; min-width: min(220px, 100%);\"><p></p></div><div style=\"flex: 1 1 0%; min-width: min(220px, 100%);\"><p></p></div></div>"
+  },
+  {
+    "name": "first column wider",
+    "html": "<div data-columns><div><p>a</p></div><div><p>b</p></div></div>",
+    "steps": [
+      {
+        "select": [3, 3]
+      },
+      {
+        "tool": "sideWidths",
+        "value": "first"
+      }
+    ],
+    "expected": "<div data-columns=\"\" style=\"display: flex; flex-wrap: wrap; gap: 24px; clear: both;\"><div style=\"flex: 2 1 0%; min-width: min(220px, 100%);\"><p>a</p></div><div style=\"flex: 1 1 0%; min-width: min(220px, 100%);\"><p>b</p></div></div>"
+  },
+  {
+    "name": "one more column",
+    "html": "<div data-columns><div><p>a</p></div><div><p>b</p></div></div>",
+    "steps": [
+      {
+        "select": [3, 3]
+      },
+      {
+        "tool": "sideAdd"
+      },
+      {
+        "type": "new"
+      }
+    ],
+    "expected": "<div data-columns=\"\" style=\"display: flex; flex-wrap: wrap; gap: 24px; clear: both;\"><div style=\"flex: 1 1 0%; min-width: min(220px, 100%);\"><p>a</p></div><div style=\"flex: 1 1 0%; min-width: min(220px, 100%);\"><p>new</p></div><div style=\"flex: 1 1 0%; min-width: min(220px, 100%);\"><p>b</p></div></div>"
+  },
+  {
+    "name": "one of three columns deleted",
+    "html": "<div data-columns><div><p>a</p></div><div><p>b</p></div><div><p>c</p></div></div>",
+    "steps": [
+      {
+        "select": [8, 8]
+      },
+      {
+        "tool": "sideRemove"
+      }
+    ],
+    "expected": "<div data-columns=\"\" style=\"display: flex; flex-wrap: wrap; gap: 24px; clear: both;\"><div style=\"flex: 1 1 0%; min-width: min(220px, 100%);\"><p>a</p></div><div style=\"flex: 1 1 0%; min-width: min(220px, 100%);\"><p>c</p></div></div>"
+  },
+  {
+    "name": "one of two columns deleted",
+    "html": "<div data-columns><div><p>a</p></div><div><p>b</p></div></div>",
+    "steps": [
+      {
+        "select": [3, 3]
+      },
+      {
+        "tool": "sideRemove"
+      }
+    ],
+    "expected": "<p>b</p>"
+  },
+  {
+    "name": "columns under each other again",
+    "html": "<p>x</p><div data-columns><div><p>a</p><p>a2</p></div><div><p>b</p></div></div>",
+    "steps": [
+      {
+        "select": [6, 6]
+      },
+      {
+        "tool": "sideUndo"
+      }
+    ],
+    "expected": "<p>x</p><p>a</p><p>a2</p><p>b</p>"
+  },
+  {
     "name": "opened: every kind of block",
     "html": "<h1>One</h1><p>Text<br>and more</p><ul><li><p>a</p><ul><li><p>b</p></li></ul></li></ul><ol><li><p>c</p></li></ol><blockquote><p>d</p></blockquote><hr><pre><code>x = 1</code></pre>",
     "steps": [],
@@ -832,5 +1279,71 @@
     "html": "",
     "steps": [],
     "expected": "<p></p>"
+  },
+  {
+    "name": "opened: list items that start with a heading",
+    "html": "<ul><li><h3>Step</h3><p>Do it</p></li><li><h2>Only</h2></li></ul>",
+    "steps": [],
+    "expected": "<ul><li><h3>Step</h3><p style=\"margin: 0\">Do it</p></li><li><h2>Only</h2></li></ul>"
+  },
+  {
+    "name": "opened: a table inside a table",
+    "html": "<table><tbody><tr><td>out<table><tbody><tr><th>in</th></tr></tbody></table></td></tr></tbody></table>",
+    "steps": [],
+    "expected": "<table style=\"border-collapse: collapse; table-layout: fixed; width: 100%\"><tbody><tr><td style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top\">out<table style=\"border-collapse: collapse; table-layout: fixed; width: 100%\"><tbody><tr><th style=\"padding: 6px 10px; border: 1px solid #d1d5db; vertical-align: top; background-color: #f8f9fb; text-align: left\">in</th></tr></tbody></table></td></tr></tbody></table>"
+  },
+  {
+    "name": "opened: a table that only lays things out",
+    "html": "<table role=\"presentation\"><tbody><tr><td>a</td><td>b</td></tr></tbody></table>",
+    "steps": [],
+    "expected": "<table role=\"presentation\" style=\"border-collapse: collapse; table-layout: fixed; width: 100%\"><tbody><tr><td style=\"padding: 6px 10px; vertical-align: top\">a</td><td style=\"padding: 6px 10px; vertical-align: top\">b</td></tr></tbody></table>"
+  },
+  {
+    "name": "opened: a figure from elsewhere",
+    "html": "<figure><img src=\"/a.png\" alt=\"x\"><figcaption>By <a href=\"https://example.com\">Ana</a>, <strong>2026</strong></figcaption></figure>",
+    "steps": [],
+    "expected": "<figure style=\"display: block; margin: 0px; width: fit-content; max-width: 100%;\"><img src=\"/a.png\" alt=\"x\" style=\"display: block; max-width: 100%; height: auto;\"><figcaption style=\"margin-top: 6px; font-size: 0.875em; line-height: 1.4; color: #6b7280; text-align: center;\">By <a href=\"https://example.com\">Ana</a>, <strong>2026</strong></figcaption></figure>"
+  },
+  {
+    "name": "opened: a figure at the right, with a link and paragraphs in its caption",
+    "html": "<figure style=\"float:right;width:40%\"><a href=\"https://example.com\"><img src=\"/a.png\"></a><figcaption><p>One</p><p>Two</p></figcaption></figure><p>t</p>",
+    "steps": [],
+    "expected": "<figure style=\"float: right; margin: 0px 0px 8px 16px; width: 40%; max-width: 100%;\"><a href=\"https://example.com\"><img src=\"/a.png\" style=\"display: block; width: 100%; height: auto;\"></a><figcaption style=\"margin-top: 6px; font-size: 0.875em; line-height: 1.4; color: #6b7280; text-align: center;\">One Two</figcaption></figure><p>t</p>"
+  },
+  {
+    "name": "opened: a figure with nothing in its caption",
+    "html": "<figure><img src=\"/a.png\"><figcaption> </figcaption></figure>",
+    "steps": [],
+    "expected": "<img src=\"/a.png\" style=\"display: block;\">"
+  },
+  {
+    "name": "opened: a picture with other formats",
+    "html": "<picture><source srcset=\"/a.avif\" type=\"image/avif\"><source srcset=\"/a.webp 1x, /a@2x.webp 2x\" type=\"image/webp\" media=\"(min-width: 600px)\" sizes=\"50vw\"><img src=\"/a.jpg\" alt=\"A\" width=\"300\"></picture>",
+    "steps": [],
+    "expected": "<picture><source srcset=\"/a.avif\" type=\"image/avif\"><source srcset=\"/a.webp 1x, /a@2x.webp 2x\" type=\"image/webp\" media=\"(min-width: 600px)\" sizes=\"50vw\"><img src=\"/a.jpg\" alt=\"A\" width=\"300\" style=\"width: 300px; max-width: 100%; height: auto; display: block;\"></picture>"
+  },
+  {
+    "name": "opened: other formats that cannot be used",
+    "html": "<picture><source srcset=\"javascript:x\" type=\"image/avif\"><source srcset=\"/a.webp\" type=\"text/html\"><img src=\"/a.jpg\"></picture>",
+    "steps": [],
+    "expected": "<picture><source srcset=\"/a.webp\"><img src=\"/a.jpg\" style=\"display: block;\"></picture>"
+  },
+  {
+    "name": "opened: other formats, a link and a caption",
+    "html": "<figure><a href=\"https://example.com\"><picture><source srcset=\"/a.avif\" type=\"image/avif\"><img src=\"/a.jpg\"></picture></a><figcaption>Cap</figcaption></figure>",
+    "steps": [],
+    "expected": "<figure style=\"display: block; margin: 0px; width: fit-content; max-width: 100%;\"><a href=\"https://example.com\"><picture><source srcset=\"/a.avif\" type=\"image/avif\"><img src=\"/a.jpg\" style=\"display: block; max-width: 100%; height: auto;\"></picture></a><figcaption style=\"margin-top: 6px; font-size: 0.875em; line-height: 1.4; color: #6b7280; text-align: center;\">Cap</figcaption></figure>"
+  },
+  {
+    "name": "opened: columns",
+    "html": "<div data-columns style=\"display:flex\"><div style=\"flex: 2 1 0%\"><p>a</p></div><div><h2>b</h2><p>c</p></div></div>",
+    "steps": [],
+    "expected": "<div data-columns=\"\" style=\"display: flex; flex-wrap: wrap; gap: 24px; clear: both;\"><div style=\"flex: 2 1 0%; min-width: min(220px, 100%);\"><p>a</p></div><div style=\"flex: 1 1 0%; min-width: min(220px, 100%);\"><h2>b</h2><p>c</p></div></div>"
+  },
+  {
+    "name": "opened: boxes that are not columns",
+    "html": "<div><div><p>a</p></div><div><p>b</p></div></div>",
+    "steps": [],
+    "expected": "<p>a</p><p>b</p>"
   }
 ]

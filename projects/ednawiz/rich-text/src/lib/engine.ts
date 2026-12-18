@@ -1,4 +1,10 @@
-import { type AnyExtension, type Editor, type Extensions, createDocument } from '@tiptap/core';
+import {
+  type AnyExtension,
+  type Editor,
+  type Extensions,
+  type Node,
+  createDocument,
+} from '@tiptap/core';
 import { Document } from '@tiptap/extension-document';
 import { HardBreak } from '@tiptap/extension-hard-break';
 import { Paragraph } from '@tiptap/extension-paragraph';
@@ -55,6 +61,7 @@ export function textExtensions(
       if (!byName.has(extension.name)) byName.set(extension.name, extension);
     }
   }
+  fit(byName);
   return [
     options.content ? Document.extend({ content: options.content }) : Document,
     Paragraph,
@@ -68,6 +75,18 @@ export function textExtensions(
     Host.configure({ parts: profile.parts }),
     ...[...byName.values()].sort((a, b) => nesting(a) - nesting(b)),
   ];
+}
+
+/**
+ * What one part allows inside what another part brings. No part knows which others are in the profile,
+ * and a schema cannot name a kind of block that is not there.
+ */
+function fit(byName: Map<string, AnyExtension>): void {
+  const item = byName.get('listItem');
+  // A list item may start with a heading: lists of steps and of sections are written that way.
+  if (item && byName.has('heading')) {
+    byName.set('listItem', (item as Node).extend({ content: '(paragraph | heading) block*' }));
+  }
 }
 
 /** Every tool of a profile, in order. */

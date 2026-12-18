@@ -10,6 +10,7 @@ import {
   quote,
   rule,
 } from './parts/blocks';
+import { columns } from './parts/columns';
 import { images } from './parts/image';
 import { links } from './parts/link';
 import { tables } from './parts/table';
@@ -43,6 +44,7 @@ export function fullTextProfile(): EdnaTextProfile {
       links(),
       images(),
       tables(),
+      columns(),
       quote(),
       rule(),
       codeBlock(),

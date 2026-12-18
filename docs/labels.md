@@ -60,7 +60,7 @@ The demo in the repository has a Spanish translation to start from: `projects/de
 | A box of a form | The tool's `id`, a dot, the field's `name` | `link.href`, `image.src` |
 | The file button of a form | The tool's `id` and `.file` | `image.file` |
 | The button for your own pictures | The tool's `id` and `.library` | `image.library` |
-| A sentence of a part | As the part names it | `link.empty`, `link.refused`, `image.empty`, `pageBreakHere`, `variableUnknown`, `variableBlocks`, `gripTitle` |
+| A sentence of a part | As the part names it | `link.empty`, `link.refused`, `image.empty`, `image.captionHere`, `pageBreakHere`, `variableUnknown`, `variableBlocks`, `gripTitle` |
 | The toolbar itself | | `toolbar`, `toolbarBeside`, `apply`, `remove`, `noColor`, `otherColor`, `find`, `findNothing`, `undo`, `redo` |
 | Pictures | | `image.type`, `image.size`, `image.failed`, `image.refused`, and `pictures`, `pictures.open` … (see [Pictures](pictures.md)) |
 
