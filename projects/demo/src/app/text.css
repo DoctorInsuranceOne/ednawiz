@@ -78,3 +78,11 @@ iframe {
   border-radius: 8px;
   background: #fff;
 }
+
+.shown {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: #0f172a;
+}

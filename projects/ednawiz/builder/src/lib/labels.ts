@@ -1,7 +1,8 @@
 import { EDNA_ICONS, type EdnaIconShapes, ɵPICTURE_LABELS as PICTURE_LABELS } from 'ednawiz';
-import { type EdnaTextProfile, textLabels } from 'ednawiz/rich-text';
+import { textLabels } from 'ednawiz/rich-text';
 import { GROUPS, settingsOf } from './settings';
 import type { EdnaBuilderSetup } from './setup';
+import { tableProfile } from './table-text';
 import type { EdnaKind } from './things';
 
 /** The words of the builder, in English. Those of the blocks, the widths and the settings are with them. */
@@ -58,6 +59,11 @@ export const WORDS = {
     'This was made with something this app does not have. It can be moved and sized, and not changed.',
   'page.say.loading': 'Opening the page…',
   'page.say.failed': 'The page could not be opened.',
+  'page.say.lookName': 'Give the look a name.',
+  'page.say.lookTaken': 'A look of this page has that name already.',
+  'page.say.rebuilt':
+    'This page was changed outside the builder since it was last saved here, so it was put together again from its HTML. Look it over before you save it.',
+  'page.say.rebuiltSeen': 'I have looked',
   'page.group.layout': 'To lay things out',
   'page.group.basic': 'Things',
   'page.group.ready': 'Ready-made',
@@ -103,7 +109,11 @@ export const KIND_ICONS: Readonly<Record<EdnaKind, EdnaIconShapes>> = {
  * the translated ones to `provideEdnaWiz({ labels })` or to the builder's own `labels`.
  */
 export function builderLabels(setup: EdnaBuilderSetup): Record<string, string> {
-  const labels: Record<string, string> = { ...textLabels(setup.text as EdnaTextProfile), ...WORDS };
+  const labels: Record<string, string> = {
+    // The cells of a table hold what the texts hold, and pictures.
+    ...textLabels(tableProfile(setup.text, setup.pictures)),
+    ...WORDS,
+  };
   Object.assign(labels, PICTURE_LABELS);
   for (const { id, label } of setup.widths) labels[`page.width.${id}`] = label;
   for (const { id, label } of [...setup.blocks, ...setup.elements]) {

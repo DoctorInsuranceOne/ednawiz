@@ -13,10 +13,10 @@
             <label>
               <span>{{ say()('page.set.' + setting.id, setting.label) }}</span>
               <select #box class="edna-input" (change)="set(setting, box.value)">
-                @if (!known(setting, each.value)) {
+                @if (!known(each.options, each.value)) {
                   <option [value]="each.value" selected>{{ each.value || '—' }}</option>
                 }
-                @for (option of setting.options; track option.value) {
+                @for (option of each.options; track option.value) {
                   <option [value]="option.value" [selected]="option.value === each.value">
                     {{ optionLabel(setting, option) }}
                   </option>
@@ -92,6 +92,11 @@
                 />
               </label>
             </div>
+          }
+          @case ('action') {
+            <button type="button" class="edna-button" (click)="set(setting, 'yes')">
+              {{ say()('page.set.' + setting.id, setting.label) }}
+            </button>
           }
           @case ('lines') {
             <label>

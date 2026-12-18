@@ -276,6 +276,225 @@ readonly profile: EdnaTextProfile = {
 Not in `fullTextProfile()`. A tool (`source`) that shows the HTML and lets a person write it. What no part covers
 is dropped here too, so it is no way around the profile.
 
+## Videos: `videos(options)`
+
+Not in `fullTextProfile()`. A video of YouTube or Vimeo by its address, or a video file.
+
+| Option | Type | Default |
+| --- | --- | --- |
+| `sites` | `EdnaVideoSite[]` | YouTube and Vimeo. An empty list for none |
+| `accepts` | `(src: string) => boolean` | For video files: http, https and addresses within the site |
+| `upload` | `(file: File) => Promise<string>` | None. Without it a file cannot be chosen, only an address typed: a video is too large to be written inside the HTML |
+| `maxBytes` | `number` | 100 MB |
+| `types` | `string[]` | `['video/mp4', 'video/webm']` |
+| `widths` | `EdnaOption[]` | Full width, three quarters, half, a quarter |
+
+- A person pastes the address the browser shows: `https://www.youtube.com/watch?v=…`, `https://youtu.be/…`,
+  `https://vimeo.com/…`. It is written as the address of the site's own player:
+  `https://www.youtube-nocookie.com/embed/ID` (with `?start=90` when the address had a time) and
+  `https://player.vimeo.com/video/ID`.
+- **In the editor a video is a still box with a play button.** Nothing is loaded from the other site until
+  somebody presses it.
+- Tools: `video` (a form: a file, or an address). Beside a video: `videoWidth`, `videoLeft`, `videoCenter`,
+  `videoRight` and `videoTitle` (what it shows, for people who cannot see it).
+
+What it is written as:
+
+```html
+<iframe src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ" title="A walk in the garden" loading="lazy"
+  allowfullscreen="" allow="fullscreen; picture-in-picture; encrypted-media"
+  referrerpolicy="strict-origin-when-cross-origin"
+  style="display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; border: 0px;"></iframe>
+
+<video src="/media/walk.mp4" controls="" preload="metadata"
+  style="display: block; width: 100%; max-width: 100%; height: auto;"></video>
+```
+
+A site of your own:
+
+```ts
+import { type EdnaVideoSite, videos } from 'ednawiz/rich-text';
+
+const ourPlayer: EdnaVideoSite = {
+  name: 'Our films',
+  // From any address of the film, the address of its player. Null when it is not one of ours.
+  frame: (address) => {
+    const id = address.hostname === 'films.example.com' && /^\/(?:watch|embed)\/(\w+)/.exec(address.pathname)?.[1];
+    return id ? `https://films.example.com/embed/${id}` : null;
+  },
+};
+
+videos({ sites: [ourPlayer], upload: (file) => media.store(file) });
+```
+
+**Where the HTML is shown**, a frame needs two things from you: the cleaner on your server has to let `<iframe>`
+through for these addresses and no others, and a Content-Security-Policy has to name the sites in `frame-src`.
+See [Safety](safety.md#videos).
+
+## Find and replace: `findReplace()`
+
+In `fullTextProfile()`. One tool, `findReplace`: a form with what to find (`findReplace.find`) and what to put in
+its place (`findReplace.with`), and four buttons: next (`findReplace.apply`), previous, replace, replace all.
+
+- Every place found is marked in the text while the form is open, and the one it stands on is marked more.
+- Capitals count only when what is looked for has one: `garden` finds `Garden`, `Garden` does not find `garden`.
+- It finds words within one paragraph, heading, cell or list item, whatever their formats: a word that is half in
+  bold is still found.
+- Replace all is one step of Undo.
+
+## Spelling: `spelling(options)`
+
+Not in `fullTextProfile()`. It underlines the words no word list knows, and offers the ones that may have been
+meant. **EdnaWiz brings no word lists**: they have licenses of their own, and your app knows which languages its
+people write. Without this part the browser's own checker works in the text, as in any text box.
+
+| Option | Type | What it is |
+| --- | --- | --- |
+| `dictionaries` | `EdnaDictionary[]` | Required. A word is right when any of them has it |
+| `known` | `string[]` | Words the person said are right before, such as names |
+| `learned` | `(word: string) => void` | Told when the person says a word is right, to keep it |
+| `most` | `number` | The most words offered in the place of one. 6 |
+
+```ts
+import { ednaWordList, spelling } from 'ednawiz/rich-text';
+
+// A plain list of words, one on each line or with spaces between them, that your app keeps with its files.
+const words = await (await fetch('/words/en.txt')).text();
+
+export const PROFILE = withParts(
+  fullTextProfile(),
+  spelling({
+    dictionaries: [ednaWordList(words)],
+    known: person.ownWords,
+    learned: (word) => people.addWord(person.id, word),
+  }),
+);
+```
+
+- `ednaWordList(words)` makes a dictionary of a list: `garden` in the list makes `Garden` and `GARDEN` right too.
+  It offers the words of the list that are one or two slips away (a letter lost, two swapped, one wrong).
+- **A dictionary of your own** is an object with `has(word)` and, to offer words, `suggest(word)`. That is how a
+  Hunspell dictionary, or a service of yours, is put behind it.
+- Not checked: code, an address written out, anything with a digit in it, and the word being typed.
+- The browser's own checker is turned off in the text while this part is there, so words are not marked twice.
+- Tools: `spelling` (on and off). Beside a marked word: `spellingFix` (the words to choose from) and
+  `spellingLearn` (this word is right).
+- The marks are drawn by the editor and are never in the HTML.
+
+## Tracked changes: `changes(options)`
+
+Not in `fullTextProfile()`. While it keeps track, what a person types is marked as added and what they delete
+stays in the text, marked as taken out, until somebody accepts or takes back each change.
+
+| Option | Type | Default |
+| --- | --- | --- |
+| `tracking` | `boolean` | `true`: it keeps track from the start |
+| `author` | `() => string` | None. The name written on each change |
+
+```html
+<p>We open at <del data-by="Ana" datetime="2026-05-03T09:12:44.000Z">nine</del><ins data-by="Ana"
+  datetime="2026-05-03T09:12:44.000Z">ten</ins> on Sundays.</p>
+```
+
+- Tools: the menu `changes` with `changesTrack` (on and off), `changesAccept` and `changesReject` (every change).
+  Beside a change: `changeAccept` and `changeReject`.
+- **The HTML holds the changes**, so store it as it is while the text is being reviewed, and show readers the
+  text with every change accepted:
+
+  ```ts
+  import { acceptChanges, rejectChanges } from 'ednawiz/rich-text';
+
+  const toPublish = acceptChanges(entry.html); // every <ins> kept as words, every <del> gone
+  const asBefore = rejectChanges(entry.html);  // the other way round
+  ```
+
+- **What is tracked is words**: typed, deleted, pasted and replaced, within one paragraph, heading, cell or list
+  item. A change of format (bold, a colour, a heading made of a paragraph) and a change of what the text is made
+  of (a new paragraph, a row added to a table, a picture moved) are not tracked: they simply happen.
+- How `<ins>` and `<del>` look where the HTML is shown is the page's to say. In the editor they are green and
+  underlined, and red and struck through.
+
+## Comments: `comments(options)`
+
+Not in `fullTextProfile()`. A person selects words and writes a comment about them. **The HTML only marks the
+words**, with the id of each comment about them. What a comment says, who wrote it and when are your app's to
+keep, and to give back.
+
+| Option | What it is |
+| --- | --- |
+| `list()` | Required. The comments your app keeps for this text: `{ id, text, from? }`. Asked each time they are shown, so it can read a signal |
+| `added(comment)` | Required. Told a new comment, to keep it: `{ id, text, about, answers? }`. `about` is the words it is on; `answers` is the id of the comment it answers |
+| `resolved(ids)` | Told that comments were dealt with: their marks are off the words |
+
+```ts
+import { comments } from 'ednawiz/rich-text';
+
+comments({
+  list: () => this.kept().map(({ id, text, by, at }) => ({ id, text, from: `${by}, ${at}` })),
+  added: (comment) => this.api.keep(this.entryId, { ...comment, by: this.me.name }),
+  resolved: (ids) => this.api.resolve(this.entryId, ids),
+});
+```
+
+```html
+<p>We open at <span data-comment="k3f9x2">ten on Sundays</span>.</p>
+```
+
+- Tools: `comment` (a form, for the selected words). Beside commented words: `commentsHere` (what is said),
+  `commentAnswer` and `commentDone` (dealt with: the mark comes off, with every answer).
+- A comment your app no longer keeps is shown as "A comment that is no longer kept" (`comment.gone`).
+- For readers, take the marks off: `withoutComments(html)`.
+- The marks go with the words: words that are moved, or copied to another text, keep their mark.
+
+## Several people at once: `together(options)`
+
+Not in `fullTextProfile()`. Several people write in the same text at the same time, and each sees the others'
+changes and cursors. **EdnaWiz brings the editor's half. Your app brings a server** that keeps the changes in the
+order it took them and hands them on: over a WebSocket, server-sent events, or anything else.
+
+It gives a part with three methods more, so make one for each editor that is open and keep it:
+
+```ts
+import { type EdnaTogether, fullTextProfile, together, withParts } from 'ednawiz/rich-text';
+
+export class EntryEditor {
+  private readonly socket = inject(EntrySocket);
+  /** `version` is the number of changes the server had when it gave this HTML. */
+  private readonly shared: EdnaTogether = together({
+    version: this.opened.version,
+    send: ({ version, steps, id }) => this.socket.send({ kind: 'changes', version, steps, id }),
+    moved: ({ from, to }) => this.socket.send({ kind: 'cursor', from, to }),
+  });
+  protected readonly profile = withParts(fullTextProfile(), this.shared);
+
+  constructor() {
+    this.socket.changes.subscribe(({ steps, ids }) => this.shared.receive(steps, ids));
+    this.socket.cursors.subscribe((people) => this.shared.others(people));
+  }
+}
+```
+
+What the server has to do, and it is all it has to do:
+
+1. Keep, for each text, the list of every change it took, in order. The number of changes is the **version**.
+2. When an editor sends `{ version, steps, id }`: if `version` is not the server's version, **take none of them**
+   and answer nothing. Otherwise add each of `steps` to the list (with `id` beside it), and send those steps and
+   their ids to **every** editor that has the text open, the sender too.
+3. When an editor opens the text, give it the HTML and the version that HTML is at. Give an editor that was away
+   every change after its version (`shared.version()`).
+
+- The server does not have to understand a change: it is plain data, kept and handed on as JSON.
+- An editor whose changes were not taken gets the others' first, puts its own on top of them, and sends again by
+  itself. Nothing is asked of the person.
+- `others(people)` draws the others' cursors and what they selected: `{ id, name, color?, from, to? }` for each,
+  every one of them each time.
+- Undo takes back what this person did, never what somebody else did.
+- To store the text, take `valueChange` from one editor, or let the server make the HTML from the changes with
+  an editor of its own (`ednawiz/testing` runs one without a browser).
+- **Limits.** It needs that server: there is nothing here for two browsers that reach each other directly, and
+  nothing that works while a person is offline for long. It is for the text editor: a page of the builder is
+  one person's at a time.
+
 ## A part of your own
 
 A part brings [Tiptap extensions](https://tiptap.dev/docs/editor/extensions/custom-extensions), tools, or both.
@@ -336,13 +555,18 @@ the same group stand together), and may have `icon`, `text` (a short text on the
 | `'select'` | A list with one value chosen | `options`, `value(editor)`, `pick(editor, value)`, `menu?` |
 | `'color'` | A choice of colours | `colors`, `value(editor)`, `pick(editor, color \| null)` |
 | `'file'` | Asks for a file from the computer | `accept`, `pick(editor, file)` gives a sentence to show, or `null` |
-| `'form'` | A button that opens a small form | `fields`, `values(editor)`, `submit(editor, values)` gives a sentence or `null`, `remove?`, `active?`, `file?`, `library?` |
+| `'form'` | A button that opens a small form | `fields`, `values(editor)`, `submit(editor, values)` gives a sentence or `null`, `remove?`, `active?`, `file?`, `library?`, `actions?`, `applyLabel?`, `keepOpen?`, `typing?` |
 | `'list'` | A list of things to put in, with a box to find one | `items(editor)`, `pick(editor, id)` |
 | `'grid'` | A grid to choose rows and columns from | `rows`, `columns`, `pick(editor, rows, columns)` |
 | `'menu'` | A button that opens other tools | The buttons and selects whose `menu` is this tool's `id` |
 
 - **`beside`** answers with an element of the text, or `null`. While it answers with one, the tool is drawn beside
   that element and not on the toolbar. That is how pictures and tables have their tools.
+- **A form with more than one button** has `actions`: each is `{ id, label, run(editor, values) }`, drawn as a
+  button beside the form's own, and the form stays open after it. What `run` answers is shown under the fields.
+  `applyLabel` names the form's own button, `keepOpen` keeps the form open after it too, and
+  `typing(editor, values)` is told what is in the fields as it is typed (and `null` when the form closes). Find
+  and replace is made this way. The label key of an action is the tool's id, a dot and its own id.
 - **`icon`** is one of `EDNA_ICONS` (from `ednawiz`), or shapes of your own on a 24 by 24 grid:
   `[['path', { d: 'M4 12h16' }]]`.
 - **A sentence for the person**: `submit` and `pick` answer with it. For something that goes wrong later, call

@@ -8,13 +8,13 @@ import {
   signal,
 } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
-import { EdnaRichText } from 'ednawiz/rich-text';
+import { EdnaRichText, EdnaTextView } from 'ednawiz/rich-text';
 import { SAMPLES } from './samples';
 import { SPANISH } from './spanish';
 
 @Component({
   selector: 'demo-text',
-  imports: [EdnaRichText],
+  imports: [EdnaRichText, EdnaTextView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './text.html',
   styleUrl: './text.css',

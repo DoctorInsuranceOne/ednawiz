@@ -1,9 +1,13 @@
 import {
+  type EdnaComment,
   type EdnaTextPart,
   type EdnaTextProfile,
   Node,
   alignment,
   arrange,
+  changes,
+  comments,
+  ednaWordList,
   fonts,
   fullTextProfile,
   headings,
@@ -14,11 +18,14 @@ import {
   quote,
   rule,
   sourceCode,
+  spelling,
   tables,
   textColor,
   textSize,
   textStyle,
   variables,
+  videos,
+  withParts,
 } from 'ednawiz/rich-text';
 import { FLOWER } from './flower';
 import { PICTURES } from './garden';
@@ -47,6 +54,18 @@ const note: EdnaTextPart = {
     },
   ],
 };
+
+/** The comments this demo keeps, as an app would in its own store. */
+const KEPT: EdnaComment[] = [
+  { id: 'first', text: 'Is it ten on Saturdays too?', from: 'Ana, today' },
+];
+
+/** A few words that are right, as an app would have a whole list of them for each language. */
+const WORDS = ednaWordList(
+  `a all and are at be by closes come day every for from garden gate guided here in is it mill morning nine north of
+   old on open opens our path pond read see side sundays ten that the this to tulips until walk we week with you
+   your film watch before`,
+);
 
 export interface Sample {
   readonly id: string;
@@ -103,6 +122,26 @@ export const SAMPLES: readonly Sample[] = [
       ],
     },
     html: `<p style="text-align: right">{{visit_date}}</p><p>Dear {{first_name}} {{last_name}},</p><p>Thank you for booking a walk. {{guide}} will meet you at the gate.</p><p>{{ticket}}</p><p>If you cannot come, tell us before {{visit_dat}}.</p><div style="break-before: page"></div><h2>How to find us</h2><p>The gate is on the north side, by the old mill.</p>`,
+  },
+  {
+    id: 'review',
+    name: 'A text in review',
+    about:
+      'What is typed and deleted is marked until somebody accepts it. Select words to comment on them, press the marked words to read what is said, and press an underlined word for the ones that may be meant. The video does not load until its button is pressed.',
+    profile: withParts(
+      fullTextProfile(),
+      videos(),
+      spelling({ dictionaries: [WORDS], known: ['Ana'] }),
+      changes({ author: () => 'You' }),
+      comments({
+        list: () => KEPT,
+        added: ({ id, text }) => KEPT.push({ id, text, from: 'You, just now' }),
+        resolved: (ids) => {
+          for (const id of ids) KEPT.splice(KEPT.findIndex((each) => each.id === id) >>> 0, 1);
+        },
+      }),
+    ),
+    html: '<h2>Read this before you come</h2><p>The gate is on the north side, by the old mill. We open at <del data-by="Ana" datetime="2026-05-03T09:12:44.000Z">nine</del><ins data-by="Ana" datetime="2026-05-03T09:12:44.000Z">ten</ins> <span data-comment="first">on Sundays</span>, and the guidded walk is every morning.</p><p>Watch the film of the garden in the mornin:</p><iframe src="https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ" title="A film to try the player with" loading="lazy" allowfullscreen="" allow="fullscreen; picture-in-picture; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" style="display: block; width: 75%; max-width: 100%; aspect-ratio: 16 / 9; border: 0"></iframe><p>See you at the gate.</p>',
   },
   {
     id: 'comment',

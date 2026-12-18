@@ -1,4 +1,5 @@
 import type { Config } from 'dompurify';
+import { ɵusualVideoFrame as usualVideoFrame } from 'ednawiz/rich-text';
 import type { Style } from './css';
 import { stackColumns } from './layout';
 import { type EdnaPage, ownCss, projectOf } from './page';
@@ -7,7 +8,9 @@ import type { Stage } from './stage';
 
 const CLEAN: Config = {
   FORBID_TAGS: ['form', 'input', 'textarea', 'select', 'button'],
-  ADD_ATTR: ['target'],
+  // A frame is only let through when it shows a video: see `onlyVideos`.
+  ADD_TAGS: ['iframe'],
+  ADD_ATTR: ['target', 'allow', 'allowfullscreen', 'loading', 'referrerpolicy'],
   // An id may be anything: the styles of the page and the links inside it go by it. Left to itself the
   // cleaner drops those that a script could mistake for something else (`title`), and no script runs here.
   // What could get in the way of the editor is a `name`, which makes a picture answer for `document.body`.
@@ -18,15 +21,45 @@ const CLEAN: Config = {
 const LETTERS: Style = { 'font-family': 'system-ui, sans-serif', 'line-height': '1.5' };
 
 type Cleaner = (html: string) => string;
-let cleaner: Promise<Cleaner> | null = null;
+const cleaners = new Map<string, Promise<Cleaner>>();
 
-/** Loads what takes scripts and the like out of HTML. Only in a browser. */
-export function loadCleaner(): Promise<Cleaner> {
-  return (cleaner ??= import('dompurify').then(
-    ({ default: purify }) =>
-      (html) =>
-        purify.sanitize(html, CLEAN) as string,
-  ));
+/**
+ * Loads what takes scripts and the like out of HTML. Only in a browser. `tags` are the web components
+ * of the app's own elements: every other tag nobody knows is taken out.
+ */
+export function loadCleaner(tags: readonly string[] = []): Promise<Cleaner> {
+  const known = [...tags].sort().join(' ');
+  let cleaner = cleaners.get(known);
+  if (!cleaner) {
+    cleaner = import('dompurify').then(({ default: purify }) => {
+      // One of our own: the app may use the cleaner too, and must not get our rules with it.
+      const own = purify(window);
+      own.addHook('uponSanitizeElement', onlyVideos);
+      const config: Config = {
+        ...CLEAN,
+        CUSTOM_ELEMENT_HANDLING: {
+          tagNameCheck: (tag) => tags.includes(tag),
+          // Its settings, and never something that runs when it is pressed or loaded.
+          attributeNameCheck: (name) => !/^on/i.test(name),
+          allowCustomizedBuiltInElements: false,
+        },
+      };
+      return (html) => own.sanitize(html, config) as string;
+    });
+    cleaners.set(known, cleaner);
+  }
+  return cleaner;
+}
+
+/** Takes out every frame that does not show a video of a site that is accepted, and nothing but it. */
+function onlyVideos(node: Node, { tagName }: { tagName: string }): void {
+  if (tagName !== 'iframe') return;
+  const frame = node as Element;
+  if (usualVideoFrame(frame.getAttribute('src') ?? '')) {
+    frame.removeAttribute('srcdoc');
+    return;
+  }
+  frame.remove();
 }
 
 /** Opens a page: as it was when the builder wrote it, or as well as it can be read. */

@@ -55,6 +55,17 @@
   margin-inline: 6px;
 }
 
+.edna-builder__notice {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--_border);
+  background: color-mix(in srgb, #f59e0b 16%, var(--_surface));
+}
+
 .edna-builder__problem {
   padding: 7px 12px;
   border-bottom: 1px solid var(--_border);

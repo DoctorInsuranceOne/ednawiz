@@ -14,9 +14,11 @@ A key that is missing stays in English, so a translation can be done a part at a
 
 ```ts
 import { provideEdnaWiz } from 'ednawiz';
-import { SPANISH } from './edna-spanish';
+import { EDNA_PAGE_ES, EDNA_TEXT_ES } from 'ednawiz/labels';
 
-bootstrapApplication(App, { providers: [provideEdnaWiz({ labels: SPANISH })] });
+bootstrapApplication(App, {
+  providers: [provideEdnaWiz({ labels: { ...EDNA_TEXT_ES, ...EDNA_PAGE_ES } })],
+});
 ```
 
 ```html
@@ -26,6 +28,45 @@ bootstrapApplication(App, { providers: [provideEdnaWiz({ labels: SPANISH })] });
 ```
 
 Labels are plain text. They are never read as HTML.
+
+## The languages that come with it
+
+`ednawiz/labels` has the words of both editors in four languages. Each language is two lists: what the text
+editor shows, and what only the builder shows. An app that only has the text editor takes the first one.
+
+| Language | The text editor | The builder, besides |
+| --- | --- | --- |
+| German | `EDNA_TEXT_DE` | `EDNA_PAGE_DE` |
+| Spanish | `EDNA_TEXT_ES` | `EDNA_PAGE_ES` |
+| French | `EDNA_TEXT_FR` | `EDNA_PAGE_FR` |
+| Portuguese, as written in Brazil | `EDNA_TEXT_PT` | `EDNA_PAGE_PT` |
+
+```ts
+import { EDNA_PAGE_FR, EDNA_TEXT_FR } from 'ednawiz/labels';
+
+/** Ours on top: the words of our own blocks, and a word we say differently. */
+export const FRENCH = {
+  ...EDNA_TEXT_FR,
+  ...EDNA_PAGE_FR,
+  'page.block.price': 'Tarif',
+  bold: 'Caractères gras',
+};
+```
+
+- **They are complete**: every label of every part and every setting that comes with EdnaWiz, the ones that are
+  not in `fullTextProfile()` too. A test of EdnaWiz fails when a label is added without its words in each of the
+  four.
+- **Your own words are yours to add**: the labels of your blocks, elements, variables, widths and parts, and the
+  names of your fonts.
+- Only the lists you import are in your app: a language you do not name costs nothing.
+- **They were written by the authors of EdnaWiz, and no native speaker has read the French, the German or the
+  Portuguese yet.** A word that reads wrong is a bug: report it, or put your own over it as above.
+
+For any other language, translate the list below. A switch between languages is a signal:
+
+```html
+<edna-rich-text [(value)]="html" [labels]="language() === 'es' ? EDNA_TEXT_ES : {}" />
+```
 
 ## The whole list
 
@@ -46,7 +87,14 @@ widths too. To get a file to translate, print it once while developing:
 console.log(JSON.stringify(builderLabels(SETUP), null, 2));
 ```
 
-The demo in the repository has a Spanish translation to start from: `projects/demo/src/app/spanish.ts`.
+`missingLabels(all, translated)`, from `ednawiz`, gives the keys a translation has no words for yet. Put it in a
+test, and a label that is added later cannot be forgotten:
+
+```ts
+import { missingLabels } from 'ednawiz';
+
+expect(missingLabels(builderLabels(SETUP), DUTCH)).toEqual([]);
+```
 
 ## How keys are made
 

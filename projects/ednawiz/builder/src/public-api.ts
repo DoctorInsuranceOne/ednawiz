@@ -3,8 +3,17 @@
  */
 export { EdnaBuilder } from './lib/builder';
 export { type EdnaBuilderSetup, pageSetup } from './lib/setup';
-export type { EdnaPage } from './lib/page';
+export type { EdnaPage, EdnaWebFont } from './lib/page';
 export type { EdnaBlock } from './lib/blocks';
-export { type EdnaElement, type EdnaElementSetting, ednaHtml } from './lib/elements';
+export {
+  type EdnaElement,
+  type EdnaElementSetting,
+  type EdnaWebComponent,
+  ednaHtml,
+} from './lib/elements';
+export { type EdnaFormOptions, formElement } from './lib/form';
+export { inlineStyles } from './lib/inline';
+export type { EdnaLook } from './lib/looks';
+export { videoElement } from './lib/video';
 export type { EdnaWidth } from './lib/widths';
 export { builderLabels } from './lib/labels';

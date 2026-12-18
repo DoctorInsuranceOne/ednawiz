@@ -1,6 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
-import { EdnaBuilder, type EdnaPage, pageSetup } from 'ednawiz/builder';
+import {
+  EdnaBuilder,
+  type EdnaPage,
+  formElement,
+  inlineStyles,
+  pageSetup,
+  videoElement,
+} from 'ednawiz/builder';
 import { FLOWER } from './flower';
 import { ELEMENTS, PICTURES } from './garden';
 import { SPANISH } from './spanish';
@@ -40,10 +47,18 @@ const GARDEN = `
     <p class="about">
       Drag a block to the page. Drop it at the side of something to make columns, or choose
       <b>Freely</b> and drop it anywhere. Press twice on a text or a table to write in it. Then look
-      at the phone, and arrange it there too. <b>Ticket</b> and <b>Gardener</b> are elements of this
-      demo's own, and a picture can come from its own pictures.
+      at the phone, and arrange it there too. <b>Ticket</b>, <b>Gardener</b> and
+      <b>Days until</b> (a web component) are elements of this demo's own, and a picture can come
+      from its own pictures. Under <b>Settings</b>: a look to share with other things, and how a
+      thing comes into view.
     </p>
-    <edna-builder [(page)]="page" [setup]="setup" [labels]="spanish() ? words : english" />
+    <edna-builder
+      [(page)]="page"
+      [setup]="setup"
+      [labels]="spanish() ? words : english"
+      (opened)="from.set($event.from)"
+    />
+    <p class="about">The page on the screen was opened from: {{ from() }}.</p>
     <section aria-label="The page by itself">
       <h2>
         The page by itself
@@ -67,6 +82,18 @@ const GARDEN = `
         [style.width.px]="shown()"
       ></iframe>
     </section>
+    <section aria-label="For a mail program">
+      <h2>
+        For a mail program
+        <span>The looks are written on each thing: inlineStyles(page)</span>
+      </h2>
+      <iframe
+        title="For a mail program"
+        sandbox=""
+        [srcdoc]="mail()"
+        [style.width.px]="700"
+      ></iframe>
+    </section>
     <section aria-label="The HTML and the CSS">
       <h2>
         The HTML and the CSS
@@ -84,9 +111,13 @@ export class PageDemo {
   protected readonly english = { 'page.group.garden': 'Of this garden' };
   protected readonly shown = signal(700);
   protected readonly page = signal<EdnaPage>({ html: GARDEN });
+  protected readonly from = signal('nothing yet');
 
-  /** Everything a page can have, with two elements and the pictures of this demo's own. */
-  protected readonly setup = pageSetup({ elements: ELEMENTS, pictures: PICTURES });
+  /** Everything a page can have, with a video, a form, and the elements and pictures of this demo's own. */
+  protected readonly setup = pageSetup({
+    elements: [videoElement(), formElement(), ...ELEMENTS],
+    pictures: PICTURES,
+  });
 
   private readonly sanitizer = inject(DomSanitizer);
   /** Shown in a frame that may run nothing (`sandbox`). */
@@ -96,6 +127,12 @@ export class PageDemo {
       `<!doctype html><meta name="viewport" content="width=device-width"><style>body{margin:0}${css}</style>${html}`,
     );
   });
+  /** The same page as a mail program would get it. */
+  protected readonly mail = computed(() =>
+    this.sanitizer.bypassSecurityTrustHtml(
+      `<!doctype html><body style="margin:0">${inlineStyles(this.page())}`,
+    ),
+  );
   protected readonly lines = computed(() => {
     const { html, css = '' } = this.page();
     const short = (text: string) => text.replace(/(data:[^"]{24})[^"]*/g, '$1…');

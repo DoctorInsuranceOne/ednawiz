@@ -10,9 +10,11 @@ import type { EditorView, NodeView } from '@tiptap/pm/view';
 import {
   type EdnaTextPart,
   type EdnaTextProfile,
+  images,
   tables,
   ɵunwrapParagraphs as unwrapParagraphs,
 } from 'ednawiz/rich-text';
+import type { EdnaPictureOptions } from 'ednawiz';
 import { drawnWidths, eachCell, finishTable, readWidths, tableOf } from './table';
 
 /*
@@ -142,10 +144,18 @@ function fitted(part: EdnaTextPart): EdnaTextPart {
   };
 }
 
-/** What a table of the page may hold: what its texts may, in cells. */
-export function tableProfile(profile: EdnaTextProfile): EdnaTextProfile {
+/** What a table of the page may hold: what its texts may, in cells, and pictures. */
+export function tableProfile(
+  profile: EdnaTextProfile,
+  pictures: EdnaPictureOptions = {},
+): EdnaTextProfile {
   const own = profile.parts.find(({ name }) => name === 'tables') ?? tables();
-  return { parts: [...profile.parts.filter(({ name }) => name !== 'tables'), fitted(own)] };
+  const others = profile.parts.filter(({ name }) => name !== 'tables');
+  // A cell may hold a picture, taken as the pictures of the page are.
+  const withPictures = others.some(({ name }) => name === 'images')
+    ? others
+    : [...others, images(pictures)];
+  return { parts: [...withPictures, fitted(own)] };
 }
 
 /** Adds a row at the bottom or a column at the end, and goes to its first cell. */

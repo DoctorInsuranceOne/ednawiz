@@ -30,6 +30,14 @@
     <iframe title="The same HTML on a page of its own" sandbox="" [srcdoc]="bare()"></iframe>
   </section>
 
+  <section aria-label="As readers see it">
+    <h2>
+      As readers see it
+      <span>&lt;edna-text-view&gt;, in this page, with the profile of the text</span>
+    </h2>
+    <edna-text-view class="shown" [html]="html()" [profile]="chosen().profile" />
+  </section>
+
   <section aria-label="The HTML it gives back">
     <h2>
       The HTML it gives back

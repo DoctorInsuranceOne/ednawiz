@@ -443,4 +443,30 @@ export const EDNA_ICONS = {
     ['rect', { x: '3', y: '4', width: '7', height: '16', rx: '1' }],
     ['rect', { x: '14', y: '4', width: '7', height: '16', rx: '1' }],
   ],
+  video: [
+    ['rect', { x: '2', y: '5', width: '20', height: '14', rx: '2' }],
+    ['path', { d: 'm10 9 5 3-5 3z' }],
+  ],
+  find: [
+    ['circle', { cx: '11', cy: '11', r: '7' }],
+    ['path', { d: 'm21 21-4.3-4.3' }],
+  ],
+  spelling: [
+    ['path', { d: 'm6 16 6-12 6 12' }],
+    ['path', { d: 'M8 12h8' }],
+    [
+      'path',
+      { d: 'M4 21c1.5 0 1.5-1.5 3-1.5s1.5 1.5 3 1.5 1.5-1.5 3-1.5 1.5 1.5 3 1.5 1.5-1.5 3-1.5' },
+    ],
+  ],
+  comment: [['path', { d: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z' }]],
+  changes: [
+    ['path', { d: 'M12 20h9' }],
+    ['path', { d: 'M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4z' }],
+  ],
+  check: [['path', { d: 'M20 6 9 17l-5-5' }]],
+  form: [
+    ['rect', { x: '3', y: '4', width: '18', height: '6', rx: '1.5' }],
+    ['rect', { x: '3', y: '14', width: '10', height: '6', rx: '1.5' }],
+  ],
 } as const satisfies Record<string, EdnaIconShapes>;

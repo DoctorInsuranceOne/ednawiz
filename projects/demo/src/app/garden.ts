@@ -144,4 +144,23 @@ const gardener: EdnaElement = {
   `,
 };
 
-export const ELEMENTS: readonly EdnaElement[] = [ticket, gardener];
+/**
+ * Something that draws itself with a script of its own: the days until the garden opens. The script is in
+ * this demo's `public` folder, as an app would keep its own.
+ */
+const countdown: EdnaElement = {
+  id: 'countdown',
+  label: 'Days until',
+  group: 'garden',
+  width: 260,
+  settings: [
+    { name: 'day', label: 'The day, as 2027-04-03', value: '2027-04-03' },
+    { name: 'words', label: 'What it says after the number', value: 'days until we open' },
+  ],
+  render: (set) =>
+    ednaHtml`<garden-countdown day="${set['day']}" words="${set['words']}"></garden-countdown>`,
+  component: { tag: 'garden-countdown', script: 'garden-countdown.js' },
+  css: 'garden-countdown{display:block;min-height:64px;padding:16px 20px;border-radius:12px;background-color:#23402b;color:#ffffff;font-size:18px}garden-countdown b{font-size:34px;margin-right:8px}',
+};
+
+export const ELEMENTS: readonly EdnaElement[] = [ticket, gardener, countdown];

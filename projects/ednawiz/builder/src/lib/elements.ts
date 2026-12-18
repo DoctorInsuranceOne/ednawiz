@@ -47,7 +47,25 @@ export interface EdnaElement {
    * classes so that they are only yours: the rules are for the whole page the HTML is shown on.
    */
   readonly css?: string;
+  /**
+   * For an element that draws itself with a script of its own: a web component. `render` then gives its
+   * tag, such as `<garden-map zoom="3"></garden-map>`. The tag is let through where every other unknown
+   * one is taken out, and the script is loaded into the page while it is built. The page that shows the
+   * HTML to its readers has to load the script itself.
+   */
+  readonly component?: EdnaWebComponent;
 }
+
+/** A web component an element is drawn by. */
+export interface EdnaWebComponent {
+  /** Its tag, with a hyphen in it: 'garden-map'. */
+  readonly tag: string;
+  /** The address of the script that defines it, loaded as a module. Your app's own: it runs in the builder. */
+  readonly script?: string;
+}
+
+/** On an element that EdnaWiz draws itself, from a template of its own: what it draws is not cleaned. */
+export const OURS = Symbol('edna-ours');
 
 /** Says which element something is. Its settings are beside it, as `data-` attributes. */
 export const ELEMENT = 'data-edna';
@@ -128,7 +146,8 @@ export class Elements {
   }
 
   private html(element: EdnaElement, values: Readonly<Record<string, string>>): string {
-    return this.clean(String(element.render(values)));
+    const drawn = String(element.render(values));
+    return (element as { [OURS]?: boolean })[OURS] ? drawn : this.clean(drawn);
   }
 
   /** Changes one setting, and draws it again. */

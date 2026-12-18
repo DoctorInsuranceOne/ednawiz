@@ -1,17 +1,25 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   ViewEncapsulation,
   afterNextRender,
   computed,
+  inject,
   input,
   output,
   signal,
   viewChildren,
 } from '@angular/core';
 import type { Editor } from '@tiptap/core';
-import type { EdnaFormTool, EdnaGridTool, EdnaListItem, EdnaListTool } from './part';
+import type {
+  EdnaFormAction,
+  EdnaFormTool,
+  EdnaGridTool,
+  EdnaListItem,
+  EdnaListTool,
+} from './part';
 
 /** The words for a label key, in the language of the app. */
 export type Say = (key: string, english: string) => string;
@@ -22,7 +30,14 @@ export type Say = (key: string, english: string) => string;
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   template: `
-    <form class="edna-form" novalidate [class.edna-form--wide]="wide()" (submit)="apply($event)">
+    <form
+      #form
+      class="edna-form"
+      novalidate
+      [class.edna-form--wide]="wide()"
+      (submit)="apply($event)"
+      (input)="typed(form)"
+    >
       @if (tool().file; as file) {
         <button type="button" class="edna-button edna-button--main" (click)="box.click()">
           {{ say()(tool().id + '.file', file.label) }}
@@ -62,14 +77,31 @@ export type Say = (key: string, english: string) => string;
       @if (problem()) {
         <p class="edna-problem" role="alert">{{ problem() }}</p>
       }
+      @if (note()) {
+        <p class="edna-form__note" role="status">{{ note() }}</p>
+      }
       <div class="edna-form__buttons">
+        @for (action of tool().actions; track action.id) {
+          <button
+            type="button"
+            class="edna-button"
+            [attr.data-action]="action.id"
+            (click)="act(action, form)"
+          >
+            {{ say()(tool().id + '.' + action.id, action.label) }}
+          </button>
+        }
         @if (tool().remove && tool().active?.(editor())) {
           <button type="button" class="edna-button" (click)="remove()">
             {{ say()('remove', 'Remove') }}
           </button>
         }
         <button type="submit" class="edna-button" [class.edna-button--main]="!tool().file">
-          {{ say()('apply', 'Apply') }}
+          {{
+            tool().applyLabel
+              ? say()(tool().id + '.apply', tool().applyLabel!)
+              : say()('apply', 'Apply')
+          }}
         </button>
       </div>
     </form>
@@ -84,6 +116,8 @@ export class EdnaTextForm {
   readonly fromLibrary = output<void>();
 
   protected readonly problem = signal('');
+  /** What an action said about what it did. */
+  protected readonly note = signal('');
   /** Read once: what is typed must not be lost when the text changes meanwhile. */
   private readonly start = computed(() => this.tool().values(this.editor()));
   protected at(field: string): string {
@@ -97,17 +131,45 @@ export class EdnaTextForm {
       const first = this.boxes()[0]?.nativeElement;
       first?.focus();
       if (!this.wide()) first?.select();
+      const starts = Object.fromEntries(
+        this.tool().fields.map(({ name }) => [name, this.at(name)]),
+      );
+      this.tool().typing?.(this.editor(), starts);
     });
+    inject(DestroyRef).onDestroy(() => {
+      const editor = this.editor();
+      if (!editor.isDestroyed) this.tool().typing?.(editor, null);
+    });
+  }
+
+  private valuesOf(form: HTMLFormElement): Record<string, string> {
+    const typed = new FormData(form);
+    return Object.fromEntries(
+      this.tool().fields.map(({ name }) => [name, String(typed.get(name) ?? '')]),
+    );
+  }
+
+  protected typed(form: HTMLFormElement): void {
+    this.tool().typing?.(this.editor(), this.valuesOf(form));
+  }
+
+  protected act(action: EdnaFormAction, form: HTMLFormElement): void {
+    this.problem.set('');
+    this.note.set(action.run(this.editor(), this.valuesOf(form)) ?? '');
   }
 
   protected apply(event: Event): void {
     event.preventDefault();
     event.stopPropagation(); // the host may have a form of its own around the editor
-    const typed = new FormData(event.target as HTMLFormElement);
-    const values = Object.fromEntries(
-      this.tool().fields.map(({ name }) => [name, String(typed.get(name) ?? '')]),
+    const problem = this.tool().submit(
+      this.editor(),
+      this.valuesOf(event.target as HTMLFormElement),
     );
-    this.finish(this.tool().submit(this.editor(), values));
+    if (this.tool().keepOpen) {
+      // What it answers is then about what it did, and the form goes on.
+      this.problem.set('');
+      this.note.set(problem ?? '');
+    } else this.finish(problem);
   }
 
   protected async take(box: HTMLInputElement): Promise<void> {

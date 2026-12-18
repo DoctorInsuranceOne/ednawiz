@@ -4,18 +4,19 @@ import {
   type Extensions,
   type Node,
   createDocument,
+  getSchema,
 } from '@tiptap/core';
 import { Document } from '@tiptap/extension-document';
 import { HardBreak } from '@tiptap/extension-hard-break';
 import { Paragraph } from '@tiptap/extension-paragraph';
 import { Text } from '@tiptap/extension-text';
 import { Dropcursor, Gapcursor, Placeholder, Selection, UndoRedo } from '@tiptap/extensions';
-import { DOMSerializer } from '@tiptap/pm/model';
+import { DOMSerializer, type Fragment, type Schema } from '@tiptap/pm/model';
 import { EditorState } from '@tiptap/pm/state';
 import { Transform } from '@tiptap/pm/transform';
 import { ɵhexColors as hexColors } from 'ednawiz';
 import { Host, hostOf } from './host';
-import type { EdnaTool } from './part';
+import type { EdnaTextPart, EdnaTool } from './part';
 import type { EdnaTextProfile } from './profile';
 
 /**
@@ -99,18 +100,44 @@ export function textTools(profile: EdnaTextProfile): EdnaTool[] {
  * programs that read HTML often do not understand.
  */
 export function textHtml(editor: Editor): string {
-  const page = editor.view.dom.ownerDocument.implementation.createHTMLDocument();
+  const { doc, schema } = editor.state;
+  return written(doc.content, schema, hostOf(editor).parts, editor.view.dom.ownerDocument);
+}
+
+function written(
+  content: Fragment,
+  schema: Schema,
+  parts: readonly EdnaTextPart[],
+  document: Document,
+): string {
+  const page = document.implementation.createHTMLDocument();
   const box = page.createElement('div');
-  box.append(
-    DOMSerializer.fromSchema(editor.schema).serializeFragment(editor.state.doc.content, {
-      document: page,
-    }),
-  );
-  for (const part of hostOf(editor).parts) part.write?.(box);
+  box.append(DOMSerializer.fromSchema(schema).serializeFragment(content, { document: page }));
+  for (const part of parts) part.write?.(box);
   for (const each of box.querySelectorAll('[style]')) {
     each.setAttribute('style', hexColors(each.getAttribute('style') ?? ''));
   }
   return box.innerHTML;
+}
+
+/** What a profile lets a text hold. Made once for each profile: it does not change. */
+const SCHEMAS = new WeakMap<EdnaTextProfile, Schema>();
+
+/**
+ * What an editor with this profile would keep of some HTML, written the way it writes it: the same as
+ * opening the HTML in the editor and taking its value, with no editor made. Everything the profile has
+ * no part for is gone, a script and an address that is not accepted among it, and its words stay.
+ *
+ * It needs a browser's `window` and `document`, or the ones of jsdom in a test or on a server.
+ */
+export function cleanText(profile: EdnaTextProfile, html: string): string {
+  let schema = SCHEMAS.get(profile);
+  if (!schema) {
+    schema = getSchema(textExtensions(profile));
+    SCHEMAS.set(profile, schema);
+  }
+  const doc = createDocument(html, schema);
+  return written(doc.content, schema, profile.parts, globalThis.document);
 }
 
 /** Opens a text. The history starts again: undo must never bring back the text that was open before. */

@@ -22,6 +22,7 @@ import { EdnaBuilder, type EdnaPage } from 'ednawiz/builder';
 | Output | When |
 | --- | --- |
 | `pageChange` | The person changed the page. Several changes made in one go are told once |
+| `opened` | A page was opened. `{ from }` says from what: its `'project'` (exactly as it was), its `'html'` (read as well as it can be), or `'nothing'` (an empty page) |
 
 | Method | What it does |
 | --- | --- |
@@ -46,6 +47,11 @@ interface EdnaPage {
 - **Any HTML can be opened**: `{ html }` alone, or `{ html, css }`. It is read as well as it can be. See
   [Opening HTML made elsewhere](saved-page.md#opening-html-made-elsewhere).
 - **An empty page** is `{ html: '' }`.
+- **A page whose `project` is not the one of its `html` and `css` is put together again from the HTML**, and the
+  builder says so above the page, until the person presses "I have looked" (`page.say.rebuilt`): something
+  changed the HTML or the CSS after the builder wrote them, so what is on the screen may differ from what was
+  built. `opened` tells your app the same (`from: 'html'`), to log it or to stop a save. A page given with no
+  `project` at all is opened the same way without the notice: nobody expected more.
 
 ## Its size, and narrow rooms
 
@@ -80,8 +86,20 @@ While the engine loads, the builder says "Opening the page…" (`page.say.loadin
 - **Writing**: press twice on a text, a heading, a button or a table to write in it. The tools of the text editor
   take the place of the bar while writing. Escape, or a press elsewhere, ends it.
 - **Tables**: the plus signs beside a table add a row or a column, the lines between columns are dragged, and
-  cells are joined and coloured while it is written in. Where a table does not fit, as on a phone, it slides
-  sideways in its own frame and the page stays still.
+  cells are joined and coloured while it is written in. A cell can hold a picture: the picture tool is with the
+  others while a table is written in, and takes pictures as the page does (`setup.pictures`). Where a table does
+  not fit, as on a phone, it slides sideways in its own frame and the page stays still.
+- **Columns at each width**: "Side by side here" says how many stand beside each other at the width being
+  arranged, and the line between two columns is dragged there too. So three columns can be 1 : 1 : 1 on the
+  desktop, and two columns of 1 : 2 on the phone.
+- **A look shared with others**: under "Share how this one looks, under a name", the letters, colours, border
+  and room inside of what is selected become a look with a name. Give that look to other things ("It looks
+  like"), and they look the same. Change one of them and press "Make the shared look as this one is now", and
+  every thing with the look changes. What says where a thing stands and how large it is stays its own. "End this
+  look" leaves each thing as it looks, on its own.
+- **Coming into view**: "When the page is scrolled to it" makes a thing fade in, rise, come from a side or grow
+  as the reader reaches it. In the builder everything stands still, so that it can be worked on: the movement
+  shows where the page is shown.
 - **Links**: a button, a picture or a whole box can open an address, also in a new tab.
 - **Settings** of what is selected are at the right: what it is, its place, text, size, look, the room inside it
   and around it. A setting changed at a width shows a mark, and can be taken back for that width.
@@ -121,4 +139,8 @@ Everything on a page is one of these. The kind decides what can be put in it and
 - It does not show your app's stylesheet in the page. The page is drawn in a frame of its own, with its own CSS,
   so it looks in the builder as it will look by itself.
 - It does not write a whole document: no `<html>`, `<head>` or `<body>`. `html` is one `<div>`.
-- It does not run scripts, and keeps no forms. See [Safety](safety.md).
+- It does not run scripts, and keeps no form but [the one it makes itself](builder-setup.md#a-form-formelement).
+  See [Safety](safety.md).
+- Find and replace, spelling, comments, tracked changes and several people at once are parts of the text editor.
+  In the builder they work inside the text that is being written when the part is in `setup.text`, and not
+  across a page.

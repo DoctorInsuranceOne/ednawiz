@@ -106,6 +106,71 @@
   background: var(--_accent-soft);
 }
 
+/* Every place the words that are looked for stand in, and the one the person is at. */
+.edna-text .edna-found {
+  border-radius: 2px;
+  background: color-mix(in srgb, #facc15 45%, transparent);
+}
+
+.edna-text .edna-found--now {
+  background: #fb923c;
+  color: #1f2937;
+}
+
+/* Where somebody else is in the text, and what they selected. */
+.edna-text .edna-person {
+  position: relative;
+  margin-left: -1px;
+  border-left: 2px solid var(--edna-person);
+  pointer-events: none;
+}
+
+.edna-text .edna-person__name {
+  position: absolute;
+  bottom: 100%;
+  left: -2px;
+  padding: 0 5px;
+  border-radius: 4px 4px 4px 0;
+  background: var(--edna-person);
+  color: #fff;
+  font:
+    600 11px/1.5 system-ui,
+    sans-serif;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.edna-text .edna-person-chose {
+  background: color-mix(in srgb, var(--edna-person) 25%, transparent);
+}
+
+/* Changes that are kept track of: what was added, and what was taken out. */
+.edna-text ins {
+  background: color-mix(in srgb, #22c55e 18%, transparent);
+  text-decoration: underline;
+  text-decoration-color: #16a34a;
+}
+
+.edna-text del {
+  background: color-mix(in srgb, #ef4444 14%, transparent);
+  color: var(--_muted);
+  text-decoration: line-through;
+  text-decoration-color: #dc2626;
+}
+
+/* Words a comment is about. */
+.edna-text [data-comment] {
+  border-bottom: 2px solid #f59e0b;
+  background: color-mix(in srgb, #fbbf24 22%, transparent);
+}
+
+/* A word the spelling checker does not know. */
+.edna-text .edna-misspelled {
+  text-decoration: underline wavy var(--_danger);
+  text-decoration-skip-ink: none;
+  text-underline-offset: 3px;
+}
+
 .edna-text .ProseMirror-selectednode {
   outline: 2px solid var(--_accent);
   outline-offset: 2px;
@@ -471,6 +536,73 @@
 }
 
 /* The grip at the left of the block under the pointer. */
+.edna-video {
+  max-width: 100%;
+  margin: 0.8em 0;
+  cursor: grab;
+  user-select: none;
+}
+
+.edna-video--center {
+  margin-inline: auto;
+}
+
+.edna-video--right {
+  margin-inline: auto 0;
+}
+
+.edna-video__screen {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+.edna-video__screen :is(iframe, video) {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.edna-video__play {
+  width: 64px;
+  height: 64px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 92%);
+  cursor: pointer;
+  clip-path: circle(50%);
+}
+
+.edna-video__play::before {
+  display: block;
+  width: 0;
+  height: 0;
+  margin-left: 26px;
+  border: 11px solid transparent;
+  border-right: 0;
+  border-left: 18px solid #0f172a;
+  content: '';
+}
+
+.edna-video__name {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  left: 12px;
+  overflow: hidden;
+  font:
+    13px/1.4 system-ui,
+    sans-serif;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .edna-grip {
   position: absolute;
   display: grid;

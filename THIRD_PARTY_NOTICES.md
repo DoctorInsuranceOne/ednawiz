@@ -81,3 +81,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## prosemirror-collab (MIT)
+
+The part `together()` brings the changes of several people into one text the way ProseMirror's own collaboration
+module does: each editor's unconfirmed changes are put on top of the ones the server took first. The code is
+EdnaWiz's own; the method is from https://github.com/ProseMirror/prosemirror-collab, Copyright (C) 2015-2017 by
+Marijn Haverbeke and others, under the MIT license.

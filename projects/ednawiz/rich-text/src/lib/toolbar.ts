@@ -211,6 +211,8 @@ export function labelsOf(tools: readonly EdnaTool[]): EdnaLabels {
       if (tool.file) labels[`${tool.id}.file`] = tool.file.label;
       if (tool.library) labels[`${tool.id}.library`] = tool.library.label;
       for (const { name, label } of tool.fields) labels[`${tool.id}.${name}`] = label;
+      for (const { id, label } of tool.actions ?? []) labels[`${tool.id}.${id}`] = label;
+      if (tool.applyLabel) labels[`${tool.id}.apply`] = tool.applyLabel;
     }
   }
   return labels;

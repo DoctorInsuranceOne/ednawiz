@@ -10,6 +10,7 @@ import {
   inject,
   input,
   model,
+  output,
   signal,
   untracked,
   viewChild,
@@ -37,7 +38,7 @@ import { EdnaBuilderLayers } from './layers';
 import { land, nextTo } from './layout';
 import { loadCleaner, open } from './open';
 import { EdnaBuilderOver, PLUS } from './over';
-import type { EdnaPage } from './page';
+import { type EdnaPage, fontCss, projectOf } from './page';
 import { readBlock } from './read';
 import { EdnaBuilderSettings } from './settings-panel';
 import { type EdnaBuilderSetup, pageSetup } from './setup';
@@ -86,6 +87,11 @@ export class EdnaBuilder {
   readonly setup = input<EdnaBuilderSetup>();
   /** Words to show instead of the English ones. They win over the ones given to `provideEdnaWiz`. */
   readonly labels = input<EdnaLabels>({});
+  /**
+   * Told each time a page is opened, and what it was opened from: its `project` (exactly as it was), its
+   * `html` (read as well as it can be, because it has no project or was changed since), or `nothing`.
+   */
+  readonly opened = output<{ readonly from: 'project' | 'html' | 'nothing' }>();
 
   protected readonly icons = EDNA_ICONS;
   protected readonly tabs = ['blocks', 'layers'] as const;
@@ -99,6 +105,8 @@ export class EdnaBuilder {
   protected readonly typed = signal(0);
   protected readonly problem = signal('');
   protected readonly failed = signal(false);
+  /** The page that is open was put together again from its HTML, though it came with a project. */
+  protected readonly rebuilt = signal(false);
 
   protected readonly used = computed(() => this.setup() ?? pageSetup());
   private readonly config = inject(EDNAWIZ_CONFIG);
@@ -198,14 +206,15 @@ export class EdnaBuilder {
 
   private async start(): Promise<void> {
     const setup = this.used();
+    const components = setup.elements.flatMap(({ component }) => component ?? []);
     const [{ stage, frame }, clean] = await Promise.all([
       startStage(
         this.frame().nativeElement,
         setup.widths,
         this.word('page.empty'),
-        elementCss(setup.elements),
+        fontCss(setup.webFonts ?? []) + elementCss(setup.elements),
       ),
-      loadCleaner(),
+      loadCleaner(components.map(({ tag }) => tag)),
     ]);
     if (this.destroyed) {
       stage.engine.destroy();
@@ -213,6 +222,15 @@ export class EdnaBuilder {
     }
     this.clean = clean;
     stage.elements = new Elements(setup.elements, clean);
+    stage.fonts = setup.webFonts ?? [];
+    // The app's own scripts, for the elements that draw themselves: they run in the page being built.
+    for (const { script } of components) {
+      if (!script) continue;
+      const loader = frame.contentDocument!.createElement('script');
+      loader.type = 'module';
+      loader.src = script;
+      frame.contentDocument!.head.append(loader);
+    }
     const view = new View(frame, this.room().nativeElement);
     const hand = new Hand(stage, view, {
       canFree: setup.free,
@@ -290,6 +308,10 @@ export class EdnaBuilder {
     this.typing()?.stop();
     open(this.stage()!, page, this.room().nativeElement.ownerDocument, this.clean);
     this.problem.set('');
+    // It had a project, and the project was not the one of this HTML and CSS: something changed them.
+    const from = !page.html ? 'nothing' : projectOf(page) ? 'project' : 'html';
+    this.rebuilt.set(from === 'html' && page.project !== undefined && page.project !== null);
+    this.opened.emit({ from });
   }
 
   /** Several changes in one go are told once. */
@@ -338,6 +360,7 @@ export class EdnaBuilder {
           done: () => this.typing.set(null),
         },
         at,
+        this.used().pictures,
       ),
     );
   }

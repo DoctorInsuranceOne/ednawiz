@@ -2,8 +2,10 @@ import { ɵcompleteAddress as completeAddress, ɵusualLinks as usualLinks } from
 import type { EdnaOption } from 'ednawiz/rich-text';
 import { readShares, writeShares } from './columns';
 import { short } from './css';
+import { ENTERS, ENTER_OPTIONS, enterOf } from './enters';
 import { isFree, placeOf, put } from './free';
 import { TRACKS, setColumns, sideBySide } from './layout';
+import { dropLook, hasOwnLook, lookOf, looksOf, makeLook, setLook, updateLook } from './looks';
 import { linkPicture } from './picture';
 import type { EdnaBuilderSetup } from './setup';
 import type { Part, Stage } from './stage';
@@ -17,8 +19,19 @@ export interface Setting {
   readonly label: string;
   readonly group: SettingGroup;
   readonly control:
-    'size' | 'number' | 'choice' | 'color' | 'words' | 'lines' | 'picture' | 'switch';
+    | 'size'
+    | 'number'
+    | 'choice'
+    | 'color'
+    | 'words'
+    | 'lines'
+    | 'picture'
+    | 'switch'
+    /** A button: pressing it writes. */
+    | 'action';
   readonly options?: readonly EdnaOption[];
+  /** More to choose from, which depends on the page. */
+  optionsOf?(stage: Stage, component: Part): readonly EdnaOption[];
   readonly fits: (stage: Stage, component: Part) => boolean;
   /** The CSS property it sets. */
   readonly property?: string;
@@ -30,11 +43,13 @@ export interface Setting {
   write?(stage: Stage, component: Part, value: string): string | undefined;
 }
 
-export type SettingGroup = 'content' | 'place' | 'text' | 'size' | 'padding' | 'margin' | 'look';
+export type SettingGroup =
+  'content' | 'shared' | 'place' | 'text' | 'size' | 'padding' | 'margin' | 'look';
 
 /** The groups, in order, with their names. */
 export const GROUPS: readonly (readonly [SettingGroup, string])[] = [
   ['content', 'What it is'],
+  ['shared', 'A look shared with others'],
   ['place', 'Place'],
   ['text', 'Text'],
   ['size', 'Size'],
@@ -370,6 +385,68 @@ export function settingsOf(setup: EdnaBuilderSetup): readonly Setting[] {
       write: (stage, component, value) => {
         const [left, right] = STANDS[value] ?? [null, null];
         stage.setStyle(component, { 'margin-left': left, 'margin-right': right });
+        return undefined;
+      },
+    },
+    {
+      id: 'sharedLook',
+      label: 'It looks like',
+      group: 'shared',
+      control: 'choice',
+      fits: (stage, component) => component !== stage.page && looksOf(stage).length > 0,
+      options: [{ value: '', label: 'Only itself' }],
+      optionsOf: (stage) => looksOf(stage).map(({ id, name }) => ({ value: id, label: name })),
+      read: (_stage, component) => lookOf(component),
+      write: (stage, component, value) => {
+        setLook(stage, component, value);
+        return undefined;
+      },
+    },
+    {
+      id: 'lookUpdate',
+      label: 'Make the shared look as this one is now',
+      group: 'shared',
+      control: 'action',
+      fits: (stage, component) => !!lookOf(component) && hasOwnLook(stage, component),
+      write: (stage, component) => {
+        updateLook(stage, component);
+        return undefined;
+      },
+    },
+    {
+      id: 'lookStop',
+      label: 'End this look: each keeps how it looks',
+      group: 'shared',
+      control: 'action',
+      fits: (_stage, component) => !!lookOf(component),
+      write: (stage, component) => {
+        dropLook(stage, lookOf(component));
+        return undefined;
+      },
+    },
+    {
+      id: 'lookNew',
+      label: 'Share how this one looks, under a name',
+      group: 'shared',
+      control: 'words',
+      fits: (stage, component) => component !== stage.page,
+      read: () => '',
+      write: (stage, component, value) =>
+        value.trim() ? makeLook(stage, component, value) : undefined,
+    },
+    {
+      id: 'enters',
+      label: 'When the page is scrolled to it',
+      group: 'place',
+      control: 'choice',
+      fits: not('page'),
+      options: ENTER_OPTIONS,
+      read: (_stage, component) => enterOf(component.getClasses()),
+      write: (_stage, component, value) => {
+        for (const name of component.getClasses()) {
+          if (name.startsWith(ENTERS)) component.removeClass(name);
+        }
+        if (value) component.addClass(ENTERS + value);
         return undefined;
       },
     },

@@ -117,6 +117,14 @@
 @if (problem()) {
   <p class="edna-problem edna-builder__problem" role="alert">{{ problem() }}</p>
 }
+@if (rebuilt()) {
+  <p class="edna-builder__notice" role="status">
+    <span>{{ word('page.say.rebuilt') }}</span>
+    <button type="button" class="edna-button" (click)="rebuilt.set(false)">
+      {{ word('page.say.rebuiltSeen') }}
+    </button>
+  </p>
+}
 
 <div class="edna-builder__body">
   <div class="edna-builder__side" [class.edna-builder__side--open]="open() === 'blocks'">

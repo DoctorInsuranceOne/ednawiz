@@ -50,6 +50,12 @@
             "tsConfig": "projects/demo/tsconfig.app.json",
             "styles": [
               "projects/demo/src/styles.css"
+            ],
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "projects/demo/public"
+              }
             ]
           },
           "configurations": {

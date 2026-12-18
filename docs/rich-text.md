@@ -74,10 +74,37 @@ export const LETTER: EdnaTextProfile = {
 - The order of the parts is the order of their tools on the toolbar.
 - `fullTextProfile()` is, in order: `headings()`, `fonts()`, `textSize()`, `textStyle()`, `textColor()`,
   `highlight()`, `clearStyles()`, `alignment()`, `lineSpacing()`, `lists()`, `indent()`, `links()`, `images()`,
-  `tables()`, `quote()`, `rule()`, `codeBlock()`, `arrange()`. Not in it: `pageBreak()`, `variables()`,
-  `sourceCode()`.
+  `tables()`, `columns()`, `quote()`, `rule()`, `codeBlock()`, `findReplace()`, `arrange()`. Not in it:
+  `pageBreak()`, `variables()`, `sourceCode()`, `videos()`, `spelling()`, `changes()`, `comments()`,
+  `together()`.
 - Undo and redo, paragraphs and line breaks are always there.
 - A profile must be a constant. See [Getting started](getting-started.md#a-profile-and-a-setup-are-constants).
+
+### Another part in the place of a built-in one
+
+Each part has a name, and a profile has one part of each name. `withParts` puts parts into a profile: one with
+the name of a part that is there takes its place, where it stood, and the others are added at the end.
+`withoutParts` takes parts out by name.
+
+```ts
+import { fullTextProfile, images, links, withParts, withoutParts } from 'ednawiz/rich-text';
+
+/** Everything, with links to our own pages and pictures that are uploaded. */
+export const ENTRY = withParts(
+  fullTextProfile(),
+  links({ sitePaths: true }),
+  images({ upload: (file) => media.store(file) }),
+);
+
+/** The same without tables and columns. */
+export const SHORT = withoutParts(ENTRY, 'tables', 'columns');
+```
+
+A part of your own replaces a built-in one the same way: give it the same `name`. The names are those of the
+functions: `headings`, `fonts`, `textSize`, `textStyle`, `textColor`, `highlight`, `clearStyles`, `alignment`,
+`lineSpacing`, `lists`, `indent`, `links`, `images`, `tables`, `columns`, `quote`, `rule`, `codeBlock`,
+`findReplace`, `arrange`, `pageBreak`, `variables`, `sourceCode`, `videos`, `spelling`, `changes`, `comments`,
+`together`.
 
 ## The HTML it writes
 
@@ -106,9 +133,65 @@ What was **not** chosen is left to the page that shows the HTML: how a heading, 
 
 ## Showing the HTML
 
-1. **Clean it on your server first.** See [Safety](safety.md).
-2. **Do not use Angular's `[innerHTML]` with the plain string.** Angular's own cleaner takes `style` attributes
-   off, and the sizes, colours and places are written there. Either show it in a frame that can run nothing:
+**Angular's `[innerHTML]` is not how to show it.** Its own cleaner takes `style` attributes off, and the sizes,
+colours and places are written there. Use the component that is made for it:
+
+```ts
+import { EdnaTextView } from 'ednawiz/rich-text';
+```
+
+```html
+<edna-text-view [html]="entry.html" [profile]="ENTRY" />
+```
+
+- It shows what an editor with that profile would keep of the HTML, with its looks, and nothing else: no script,
+  no address the profile does not accept, nothing the profile has no part for. Give the profile the text was
+  written with, as a constant. Without one it uses `fullTextProfile()`.
+- It loads the text engine (Tiptap) and none of the toolbar, so it is lighter than a `readonly` editor.
+- **On a server it shows nothing**, because the cleaning needs a browser, and fills in when the page reaches the
+  browser. To have the text in the HTML your server sends (for search engines, and for the first paint), clean it
+  where you store it and say so:
+
+  ```html
+  <edna-text-view [html]="entry.cleanHtml" cleaned />
+  ```
+
+  `cleaned` shows the HTML as it is. **Only say it of HTML your server cleaned**, never of what came straight from
+  a person. See [Safety](safety.md).
+
+### The cleaner by itself: `cleanText(profile, html)`
+
+```ts
+import { cleanText } from 'ednawiz/rich-text';
+
+const kept = cleanText(ENTRY, html); // what an editor with ENTRY would give back for this HTML
+```
+
+The same as opening the HTML in an editor and taking its value, with no editor made. It needs a `window` and a
+`document`: a browser has them, and so does Node with [jsdom](https://github.com/jsdom/jsdom). That makes it a
+cleaner for a Node server that matches the profile exactly:
+
+```ts
+// On a Node server, once, before anything of EdnaWiz is used:
+import { JSDOM } from 'jsdom';
+
+const { window } = new JSDOM('');
+Object.assign(globalThis, { window, document: window.document, navigator: window.navigator });
+```
+
+```ts
+// Then, where an entry is saved:
+const cleanHtml = cleanText(ENTRY, body.html);
+```
+
+A server that is not Node cleans with a tool of its own language, set to the same tags and styles: the list is in
+[Safety](safety.md#what-you-have-to-do).
+
+### Without the component
+
+`<edna-text-view>` is the short way. The two long ways still work, for HTML your server cleaned:
+
+1. In a frame that can run nothing:
 
    ```ts
    private readonly sanitizer = inject(DomSanitizer);
@@ -123,7 +206,8 @@ What was **not** chosen is left to the page that shows the HTML: how a heading, 
    <iframe title="The letter" sandbox="" [srcdoc]="page()"></iframe>
    ```
 
-   or put it in your page, once your server has cleaned it:
+2. In your page, in an element with `display: flow-root`, so that it holds a picture that floats at a side of the
+   last paragraph:
 
    ```html
    <div class="shown-text" [innerHTML]="trusted()"></div>
@@ -132,9 +216,6 @@ What was **not** chosen is left to the page that shows the HTML: how a heading, 
    ```ts
    protected readonly trusted = computed(() => this.sanitizer.bypassSecurityTrustHtml(this.cleanHtml()));
    ```
-
-3. **Give the element around it `display: flow-root`**, so that it holds a picture that floats at a side of the
-   last paragraph:
 
    ```css
    .shown-text { display: flow-root; }

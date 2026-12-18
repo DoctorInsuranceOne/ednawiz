@@ -1,4 +1,4 @@
-import type { EdnaLabels } from 'ednawiz';
+import type { EdnaLabels, EdnaPictureOptions } from 'ednawiz';
 import {
   type Editor,
   type EdnaTextProfile,
@@ -66,6 +66,8 @@ export function startTyping(
   profile: EdnaTextProfile,
   host: TypingHost,
   point?: { x: number; y: number },
+  /** How pictures are taken, for the ones put in the cells of a table. */
+  pictures: EdnaPictureOptions = {},
 ): Typing {
   const element = stage.element(component)!;
   const before = stage.html(component);
@@ -73,7 +75,7 @@ export function startTyping(
   const table = kind === 'table';
   const line = isLine(stage, component);
   const used = table
-    ? tableProfile(profile)
+    ? tableProfile(profile, pictures)
     : line
       ? lineProfile(profile, kind === 'button')
       : profile;

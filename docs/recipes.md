@@ -353,45 +353,75 @@ Make them once for a screen (in a field of the component, or in a service), not 
 ## The words in another language
 
 ```ts
-import { builderLabels } from 'ednawiz/builder';
+import { provideEdnaWiz } from 'ednawiz';
+import { EDNA_PAGE_ES, EDNA_TEXT_ES } from 'ednawiz/labels';
 
-// While developing: the whole list to translate, with your own blocks and elements in it.
-console.log(JSON.stringify(builderLabels(SETUP), null, 2));
+bootstrapApplication(App, {
+  providers: [
+    provideEdnaWiz({
+      labels: { ...EDNA_TEXT_ES, ...EDNA_PAGE_ES, 'page.block.price': 'Precio' },
+    }),
+  ],
+});
 ```
 
+German, Spanish, French and Portuguese come with EdnaWiz. For another language, print the list once and
+translate it:
+
 ```ts
-bootstrapApplication(App, { providers: [provideEdnaWiz({ labels: SPANISH })] });
+console.log(JSON.stringify(builderLabels(SETUP), null, 2));
 ```
 
 See [Labels](labels.md).
 
-## Tests of your own screens
-
-The editors draw with what only a real browser has. In a unit test that runs in jsdom, test your screen and put
-something simple in the editor's place:
+## Showing an entry to readers
 
 ```ts
-@Component({ selector: 'edna-rich-text', template: '' })
-class TextStub {
-  readonly value = model('');
-  readonly profile = input<unknown>();
-  readonly label = input('');
-  readonly labels = input<Record<string, string>>({});
-  readonly placeholder = input('');
-  readonly readonly = input(false);
+@Component({
+  selector: 'app-entry',
+  imports: [EdnaTextView],
+  template: `<edna-text-view [html]="entry().html" [profile]="profile" />`,
+})
+export class Entry {
+  readonly entry = input.required<{ html: string }>();
+  protected readonly profile = ENTRY; // the profile the entry was written with
 }
-
-TestBed.overrideComponent(NoteEditor, {
-  remove: { imports: [EdnaRichText] },
-  add: { imports: [TextStub] },
-});
-
-// In the test: what the person "wrote".
-fixture.debugElement.query(By.directive(TextStub)).componentInstance.value.set('<p>Hello</p>');
 ```
 
-A model's `set` emits `valueChange`, as the real editor does when a person writes.
+With server rendering, clean where the entry is saved (`cleanText(ENTRY, html)` on a Node server) and show the
+cleaned copy with `cleaned`, so that the words are in the HTML your server sends. See
+[Showing the HTML](rich-text.md#showing-the-html).
 
-Tests that run in a real browser (Karma, Playwright, the browser mode of Vitest) can use the editors themselves.
-The text is the element with the class `edna-text`; the page of a builder is in a frame, so reach it through the
-frame's document.
+## An entry that is reviewed before it is published
+
+```ts
+export const REVIEW = withParts(
+  ENTRY,
+  changes({ author: () => inject(Me).name }), // made once, in an injection context
+  comments({ list: () => kept(), added: (comment) => keep(comment), resolved: (ids) => resolve(ids) }),
+);
+
+// What readers get:
+const published = withoutComments(acceptChanges(entry.html));
+```
+
+Store the HTML with its changes and comments while the entry is reviewed, and the published copy beside it.
+
+## A page that is mailed
+
+```ts
+const SETUP = pageSetup({ free: false, elements: [] }); // one arrangement, nothing a mail program cannot show
+
+send(): void {
+  const page = this.builder().read();
+  this.mail.send({ html: inlineStyles(page) });
+}
+```
+
+See [For a mail program](saved-page.md#for-a-mail-program-inlinestyles) for what a mail program still does not
+do.
+
+## Tests of your own screens
+
+`ednawiz/testing` runs a profile with no browser, and gives jsdom what the editors need. See
+[Tests of your own](testing.md).

@@ -10,7 +10,13 @@ EdnaWiz is two components that share one text engine:
 | `<edna-rich-text>` | `ednawiz/rich-text` | One string of HTML | A letter, a comment, the body of a template, any text with formats |
 | `<edna-builder>` | `ednawiz/builder` | `{ html, css, project }` | A whole page: sections, columns, free placing, each screen width arranged by itself |
 
-`ednawiz` itself (the third entry point) holds what both share: `provideEdnaWiz`, the picture types and the icons.
+Three more entry points go with them:
+
+| Import from | What is there |
+| --- | --- |
+| `ednawiz` | What both share: `provideEdnaWiz`, the picture types, the icons, `missingLabels` |
+| `ednawiz/labels` | The words of both editors in German, Spanish, French and Portuguese |
+| `ednawiz/testing` | For the tests of your own app: a profile run with no browser |
 
 ## Read in this order
 
@@ -20,16 +26,17 @@ EdnaWiz is two components that share one text engine:
    - [The page builder](builder.md) and [what it offers](builder-setup.md): blocks, elements of your own, widths.
 3. [The saved page](saved-page.md): what the builder writes, how to store it, show it and open it again.
 4. [Pictures](pictures.md): uploads and your own picture library, for both editors.
-5. [Labels](labels.md): other languages, and renaming anything.
+5. [Labels](labels.md): the four languages that come with it, any other, and renaming anything.
 6. [Looks](looks.md): colours, sizes, light and dark.
 7. [Safety](safety.md): what EdnaWiz cleans, and what your server still has to do.
-8. [Recipes](recipes.md): forms, a Save button, autosave, a blog entry, tests in your own app.
-9. [The integration checklist](integration-checklist.md): the steps and the checks, in order.
+8. [Recipes](recipes.md): forms, a Save button, autosave, a blog entry, a review, a page that is mailed.
+9. [Tests of your own](testing.md): a profile with no browser, and screens that hold an editor.
+10. [The integration checklist](integration-checklist.md): the steps and the checks, in order.
 
 ## The ten things to know first
 
-1. **Three entry points, no stylesheet.** Import each component from its own entry point. There is no CSS file to
-   add and nothing to configure before the first use.
+1. **Each thing from its own entry point, and no stylesheet.** Import each component from its own entry point.
+   There is no CSS file to add and nothing to configure before the first use.
 2. **Give a profile or a setup as a constant.** `[profile]` restarts the text editor whenever it gets a new object,
    and `[setup]` is read once. Make them once (a field, a constant in a file), never in the template or in a getter.
 3. **A change is something a person did.** `valueChange` and `pageChange` are not emitted when a text or a page is
@@ -42,7 +49,8 @@ EdnaWiz is two components that share one text engine:
    guarded by you.
 7. **Clean the HTML again on your server.** An editor in a browser can be gone around. See [Safety](safety.md).
 8. **Angular's `[innerHTML]` is not how you show the result.** It takes `style` attributes and ids off, and that is
-   where the looks are written. See [Showing the HTML](rich-text.md#showing-the-html) and
+   where the looks are written. A text is shown with `<edna-text-view>`: see
+   [Showing the HTML](rich-text.md#showing-the-html). For a page, see
    [Showing a page](saved-page.md#showing-a-page).
 9. **Import Tiptap's pieces from `ednawiz/rich-text`**, never from `@tiptap/core`, when you write a part of your own.
 10. **The id of an element of your own never changes.** It is written in every page that uses it.
@@ -54,8 +62,9 @@ EdnaWiz is two components that share one text engine:
 | 0.1, 0.2 | 21.2 to 23 (tried with 21 and 22) | Standalone components, signals, `OnPush`. Works with and without zone.js, and with server rendering |
 
 It uses the browser's own popover and `<dialog>`, container queries and `ResizeObserver`, so it needs a browser
-from 2024 or later. Version 0.1 has been used in Chromium browsers. Firefox, Safari and real phones have not been
-tried yet.
+from 2024 or later. It has been used in Chromium browsers. Firefox, Safari and real phones have not been tried
+yet. Things that come into view as a page is scrolled need a browser with `animation-timeline`; in the others
+they are simply there.
 
 ## What is in the package
 

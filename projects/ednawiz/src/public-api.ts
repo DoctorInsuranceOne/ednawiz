@@ -2,7 +2,13 @@
  * ednawiz: what the editors share. The editors themselves are in their own entry points
  * ('ednawiz/rich-text' and 'ednawiz/builder'), so an app only downloads the one it uses.
  */
-export { EDNAWIZ_CONFIG, provideEdnaWiz, type EdnaLabels, type EdnaWizConfig } from './lib/config';
+export {
+  EDNAWIZ_CONFIG,
+  missingLabels,
+  provideEdnaWiz,
+  type EdnaLabels,
+  type EdnaWizConfig,
+} from './lib/config';
 export { EdnaIcon } from './lib/icon';
 export type {
   EdnaPicture,

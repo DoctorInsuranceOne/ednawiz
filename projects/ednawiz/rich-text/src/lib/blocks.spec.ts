@@ -66,5 +66,6 @@ describe('removeBlock', () => {
     removeBlock(change, 0);
     editor.view.dispatch(change);
     expect(textHtml(editor)).toBe('<p></p>');
+    editor.destroy();
   });
 });

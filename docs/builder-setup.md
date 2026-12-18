@@ -20,7 +20,7 @@ export const SETUP = pageSetup({
 | Field | Type | Usual value |
 | --- | --- | --- |
 | `blocks` | `EdnaBlock[]` | The fourteen blocks listed below |
-| `elements` | `EdnaElement[]` | None. See [Elements of your own](#elements-of-your-own) |
+| `elements` | `EdnaElement[]` | `[videoElement()]`. See [Video and form](#video-and-form) and [Elements of your own](#elements-of-your-own) |
 | `widths` | `EdnaWidth[]` | Desktop, tablet and phone. See [Widths](#widths) |
 | `text` | `EdnaTextProfile` | Headings, fonts, sizes, formats, colours, alignment, spacing, lists, indent, links, quote |
 | `free` | `boolean` | `true`: things may be placed anywhere in their section |
@@ -28,6 +28,7 @@ export const SETUP = pageSetup({
 | `fonts` | A list of `{ value, label }` | The page's own font, Plain (`system-ui`), Arial, Verdana, Tahoma, Georgia, Times New Roman, Courier New |
 | `colors` | A list of `#rrggbb` | Fifteen colours. Any other colour is one press further |
 | `links` | `(href: string) => boolean` | `http`, `https`, `mailto`, `tel`, and addresses that start with `#`, `/` or `.` |
+| `webFonts` | `EdnaWebFont[]` | None. See [Fonts that are loaded with the page](#fonts-that-are-loaded-with-the-page) |
 
 Notes:
 
@@ -39,7 +40,8 @@ Notes:
   fonts, sizes, formats, colours, links (not in a button) and variables apply there. `variables()` works in it.
   Pictures and tables are things of the page, not parts of a text: leave `images()` and `tables()` out of it.
 - The page is drawn in a frame of its own, which does not load your app's web fonts. Offer fonts that the reader's
-  device has, or that the page's own CSS loads.
+  device has, or name the files of the others in `webFonts`.
+- An `elements` you give **replaces** the list too: `[videoElement(), formElement(), PRICE]`.
 - An address typed without a kind gets `https://`, and an email address gets `mailto:`. One that starts with `#`,
   `/` or `.` is kept as typed.
 
@@ -115,6 +117,99 @@ A block with no section in it goes where it is dropped. Things side by side shou
 `display:flex;flex-direction:column;gap:16px`, which is how the usual blocks are written: the builder then
 stacks them on the phone.
 
+## Fonts that are loaded with the page
+
+```ts
+import { pageSetup } from 'ednawiz/builder';
+
+export const SETUP = pageSetup({
+  fonts: [
+    { value: '', label: 'The font of the page' },
+    { value: '"Inter", system-ui, sans-serif', label: 'Inter' },
+    { value: '"Lora", Georgia, serif', label: 'Lora' },
+  ],
+  webFonts: [
+    { family: 'Inter', src: '/fonts/inter.woff2', weight: '100 900' },
+    { family: 'Lora', src: '/fonts/lora.woff2', weight: '400 700' },
+    { family: 'Lora', src: '/fonts/lora-italic.woff2', weight: '400 700', style: 'italic' },
+  ],
+});
+```
+
+| Field | What it is |
+| --- | --- |
+| `family` | Its name, as it is written in `fonts` |
+| `src` | The address of its file: `.woff2` is what every browser of today reads. Your app keeps the file |
+| `weight` | `'400'`, `'700'`, or `'100 900'` for one file with every weight |
+| `style` | `'normal'` or `'italic'` |
+
+- The builder loads them into the page while it is built, so a person sees the real letters.
+- **A saved page has the `@font-face` rules of the fonts it uses**, and of no others, at the start of its CSS,
+  so it shows with its fonts wherever the HTML and CSS are shown. When the page is opened again the rules are
+  taken from the setup, not from the page: move a file, change `src`, and pages follow the next time they are
+  saved.
+- An address within the site (`/fonts/inter.woff2`) works where the page is shown on your site. For a page that
+  is shown elsewhere, give whole addresses, and let that site load them (CORS, and `font-src` in a
+  Content-Security-Policy).
+
+## Video and form
+
+Two elements come with EdnaWiz. They are elements like [your own](#elements-of-your-own): one thing on the
+page, changed by its settings.
+
+### A video: `videoElement()`
+
+In the usual setup. A person pastes the address of a video of YouTube or Vimeo as the browser shows it, or the
+address of an MP4 or WebM file, and says what the video shows. It is written as the site's own player in a frame
+(`https://www.youtube-nocookie.com/embed/…`, `https://player.vimeo.com/video/…`), or as a `<video>` with its
+controls. In the builder it does not play: it would take the pointer from the page.
+
+The builder's cleaner lets a frame through **only** when its address is one of those players, written exactly
+that way. Anything else in a frame is taken out, as before.
+
+### A form: `formElement(options)`
+
+Not in the usual setup: name it to have it.
+
+```ts
+import { formElement, pageSetup, videoElement } from 'ednawiz/builder';
+
+export const SETUP = pageSetup({ elements: [videoElement(), formElement()] });
+```
+
+A person sets three things: where the form is sent, its fields, and what the button says. The fields are one on
+each line: a name, a star when it must be filled in, and its kind in brackets when it is not a line of words.
+
+```text
+Name *
+Email * (email)
+Phone (phone)
+Guests (number)
+Day (date)
+Visit (choice: Morning, Afternoon)
+Message (long)
+I agree to be written to * (tick)
+```
+
+```html
+<form action="/contact" method="post" style="display:flex;flex-direction:column;gap:14px">
+  <label style="…"><span>Email *</span><input type="email" name="email" required style="…"></label>
+  …
+  <button type="submit" style="…">Send</button>
+</form>
+```
+
+- **Where it is sent** is an address within your site, such as `/contact`, unless you say otherwise:
+  `formElement({ accepts: (action) => action.startsWith('https://forms.example.com/') })`. A form with no
+  address, or one that is not accepted, has no `action`, its button is off, and it says "This form is not sent
+  anywhere yet".
+- The `name` of a field is made of its label: `Email` is `email`, `I agree to be written to` is
+  `i_agree_to_be_written_to`, and a second `Name` is `name_2`. A tick sends `yes`.
+- It is sent with `POST`, as an ordinary form, with no script. **What receives it is yours to write and to
+  protect**: check every field again, and protect the address against forged requests and against robots.
+- The builder's cleaner still takes every form out of any HTML. This element is drawn again from its settings
+  each time a page is opened, so a form that somebody wrote into the stored HTML by hand never reaches a page.
+
 ## Elements of your own
 
 A block is HTML that is dropped once. An **element** stays one thing: your app says what its settings are, and
@@ -173,6 +268,7 @@ export const SETUP = pageSetup({ elements: [PRICE] });
 | `settings` | What a person sets on it. See below |
 | `render(values)` | Its HTML for these values: a string, or what `ednaHtml` gives |
 | `css` | The CSS of what it draws |
+| `component` | For a [web component](#an-element-that-is-a-web-component): `{ tag, script? }` |
 
 ### `EdnaElementSetting`
 
@@ -228,6 +324,37 @@ Every value is a string. `values[name]` is always there for a setting of the ele
 
 The settings are `data-` attributes of the element (`buttonText` is `data-button-text`), so the page shows
 without EdnaWiz, and the settings can be read back from the HTML alone. Your server can read them too.
+
+### An element that is a web component
+
+An element whose drawing needs a script of its own (a map, a chart, a countdown) is a
+[custom element](https://developer.mozilla.org/docs/Web/API/Web_components/Using_custom_elements) that your app
+defines. Say its tag, and where its script is:
+
+```ts
+const MAP: EdnaElement = {
+  id: 'map',
+  label: 'Map',
+  settings: [
+    { name: 'place', label: 'Place', value: 'Kew Gardens' },
+    { name: 'zoom', label: 'Zoom', control: 'choice', options: ZOOMS, value: '12' },
+  ],
+  render: ({ place, zoom }) => ednaHtml`<garden-map place="${place}" zoom="${zoom}"></garden-map>`,
+  component: { tag: 'garden-map', script: '/elements/garden-map.js' },
+  css: 'garden-map{display:block;aspect-ratio:16 / 9}',
+};
+```
+
+- **The tag is let through the cleaner**, with its attributes, where every other tag nobody knows is taken out.
+  An attribute that starts with `on` is still taken off.
+- **The script is loaded into the page while it is built**, as a module, so the element draws itself there as it
+  will for readers. It is your app's own script, from your app's own address: it runs with the page being built.
+- **The page that shows the HTML has to load the script itself.** The saved HTML holds the tag and its
+  attributes, and no script.
+- Give it a size in `css` (`display: block`, a height or an `aspect-ratio`): a custom element is nothing until its
+  script has run.
+- A page with the tag that is opened by a builder whose setup does not have the element loses the tag, as it
+  loses any tag nobody knows.
 
 ## Widths
 

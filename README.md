@@ -10,10 +10,18 @@ EdnaWiz stores nothing and sends nothing: there is no server behind it, no accou
 
 | EdnaWiz | Angular |
 | --- | --- |
-| 0.1 | 21.2 to 23 (tried with 21 and 22) |
+| 0.1, 0.2 | 21.2 to 23 (tried with 21 and 22) |
+
+| Import from | What is there |
+| --- | --- |
+| `ednawiz/rich-text` | `<edna-rich-text>`, its parts, `<edna-text-view>` to show a text, `cleanText` |
+| `ednawiz/builder` | `<edna-builder>`, its setup, `inlineStyles` for mail |
+| `ednawiz/labels` | The words in German, Spanish, French and Portuguese |
+| `ednawiz/testing` | For the tests of your own app: a profile with no browser |
+| `ednawiz` | What they share: `provideEdnaWiz`, the picture types, the icons |
 
 **The whole reference is in [docs](docs/README.md)**: both editors, the saved page, pictures, labels, looks,
-safety, recipes, and a checklist for putting it into an app. It comes with the package too, in
+safety, recipes, tests, and a checklist for putting it into an app. It comes with the package too, in
 `node_modules/ednawiz/docs`. This page is the short version.
 
 ## Getting started
@@ -113,7 +121,13 @@ export const comment: EdnaTextProfile = {
 | `images({ upload, library, maxBytes, types, accepts, widths, captionLook })` | Pictures, with captions and other formats |
 | `tables({ looks, colors, className })` | Tables |
 | `columns({ most, gap, narrowest })` | Columns side by side |
+| `findReplace()` | Find and replace |
 | `arrange()` | The grip, the keys and the tools that move blocks |
+| `videos({ sites, upload, accepts })` | Videos of YouTube and Vimeo, and video files. Not in `fullTextProfile()` |
+| `spelling({ dictionaries, known, learned })` | A spelling checker over the word lists your app gives. Not in `fullTextProfile()` |
+| `changes({ tracking, author })` | Tracked changes, to accept or take back. Not in `fullTextProfile()` |
+| `comments({ list, added, resolved })` | Comments on words, kept by your app. Not in `fullTextProfile()` |
+| `together({ version, send })` | Several people in one text, through a server of yours. Not in `fullTextProfile()` |
 | `pageBreak({ tag, attributes, reads })` | A new page when printed. Not in `fullTextProfile()` |
 | `variables({ list, open, close })` | Names the app fills in later. Not in `fullTextProfile()` |
 | `sourceCode()` | Shows the HTML, to write it by hand. Not in `fullTextProfile()` |
@@ -349,15 +363,19 @@ when it is chosen. The same options work for the text editor: `images({ library,
 
 ### Other languages
 
-Every label has a key. `textLabels(profile)` and `builderLabels(setup)` give the whole list in English:
+German, Spanish, French and Portuguese come with the package:
 
 ```ts
 import { provideEdnaWiz } from 'ednawiz';
+import { EDNA_PAGE_ES, EDNA_TEXT_ES } from 'ednawiz/labels';
 
 bootstrapApplication(App, {
-  providers: [provideEdnaWiz({ labels: { bold: 'Negrita', italic: 'Cursiva' } })],
+  providers: [provideEdnaWiz({ labels: { ...EDNA_TEXT_ES, ...EDNA_PAGE_ES } })],
 });
 ```
+
+For any other language, every label has a key: `textLabels(profile)` and `builderLabels(setup)` give the whole
+list in English, and `missingLabels` says what a translation still lacks.
 
 ### Looks
 

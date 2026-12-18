@@ -15,6 +15,7 @@ const PAGE =
   template: `<edna-builder
     [page]="page()"
     (pageChange)="given.push($event)"
+    (opened)="opened.push($event.from)"
     [setup]="setup()"
     [labels]="labels()"
   />`,
@@ -24,6 +25,7 @@ class Host {
   readonly setup = signal<EdnaBuilderSetup>(pageSetup());
   readonly labels = signal<Record<string, string>>({});
   readonly given: EdnaPage[] = [];
+  readonly opened: string[] = [];
 }
 
 /** What a test needs from inside the builder. */
@@ -366,5 +368,101 @@ describe('edna-builder', () => {
     expect(document.querySelector('iframe')).toBeNull();
     expect(watched.size).toBe(0);
     vi.unstubAllGlobals();
+  });
+
+  it('says what a page was opened from, and when it had to be put together again', async () => {
+    await start();
+    const { opened } = fixture.componentInstance;
+    expect(opened).toEqual(['html']);
+    expect(root.querySelector('.edna-builder__notice')).toBeNull(); // nobody expected more of plain HTML
+    await press('[data-block="cards"]');
+    const page = JSON.parse(JSON.stringify(last())) as EdnaPage;
+
+    fixture.componentInstance.page.set({ html: '' });
+    await settle();
+    fixture.componentInstance.page.set(page);
+    await settle();
+    expect(opened.slice(1)).toEqual(['nothing', 'project']);
+    expect(root.querySelector('.edna-builder__notice')).toBeNull();
+
+    // Somebody changed the HTML where it was stored: the project is not the one of this page any more.
+    fixture.componentInstance.page.set({
+      ...page,
+      html: page.html.replace('Title', 'Another title'),
+    });
+    await settle();
+    expect(opened.at(-1)).toBe('html');
+    expect(inFrame().body.textContent).toContain('Another title');
+    const notice = root.querySelector('.edna-builder__notice')!;
+    expect(notice.textContent).toContain('put together again from its HTML');
+    expect(notice.getAttribute('role')).toBe('status');
+    await press('.edna-builder__notice button');
+    expect(root.querySelector('.edna-builder__notice')).toBeNull();
+  });
+
+  it('shares the look of a thing from its settings, and ends it', async () => {
+    await start();
+    await select('title');
+    const one = (id: string) => root.querySelector<HTMLElement>(`[data-setting="${id}"]`);
+    expect(one('sharedLook')).toBeNull();
+    const name = one('lookNew')!.querySelector('input')!;
+    name.value = 'Big title';
+    name.dispatchEvent(new Event('change'));
+    await settle();
+    expect(last().html).toContain('class="edna-look-big-title"');
+    expect(
+      Array.from(one('sharedLook')!.querySelectorAll('option'), (each) => each.textContent?.trim()),
+    ).toEqual(['Only itself', 'Big title']);
+    expect(one('sharedLook')!.querySelector('select')!.value).toBe('edna-look-big-title');
+    // The same name again is refused, in words.
+    await select('words');
+    const again = one('lookNew')!.querySelector('input')!;
+    again.value = 'big title';
+    again.dispatchEvent(new Event('change'));
+    await settle();
+    expect(root.querySelector('.edna-settings')!.textContent).toContain('has that name already');
+    await select('title');
+    one('lookStop')!.querySelector('button')!.click();
+    await settle();
+    expect(last().html).not.toContain('edna-look');
+    expect(one('lookStop')).toBeNull();
+  });
+
+  it('loads the fonts of the app into the page, and writes the ones a page uses', async () => {
+    const webFonts = [{ family: 'Inter', src: '/fonts/inter.woff2', weight: '100 900' }];
+    await start((host) =>
+      host.setup.set(
+        pageSetup({
+          fonts: [{ value: '"Inter", sans-serif', label: 'Inter' }],
+          webFonts,
+        }),
+      ),
+    );
+    const styles = Array.from(inFrame().querySelectorAll('style'), (each) => each.textContent).join(
+      '',
+    );
+    expect(styles).toContain('@font-face{font-family:"Inter";src:url("/fonts/inter.woff2")');
+    await select('title');
+    stage().edit(() =>
+      stage().setStyle(stage().selected()!, { 'font-family': '"Inter", sans-serif' }),
+    );
+    await settle();
+    expect(last().css).toMatch(/^\/\*font-0\*\/@font-face\{font-family:"Inter"/);
+  });
+
+  it('loads the script of an element that draws itself, and keeps its tag', async () => {
+    const map: EdnaElement = {
+      id: 'map',
+      label: 'Map',
+      settings: [{ name: 'zoom', label: 'Zoom', value: '3' }],
+      render: ({ zoom }) => ednaHtml`<garden-map zoom="${zoom}"></garden-map>`,
+      component: { tag: 'garden-map', script: '/garden-map.js' },
+    };
+    await start((host) => host.setup.set(pageSetup({ elements: [map] })));
+    const script = inFrame().querySelector<HTMLScriptElement>('script[type="module"]')!;
+    expect(script.getAttribute('src')).toBe('/garden-map.js');
+    await press('[data-block="map"]');
+    expect(last().html).toContain('<garden-map zoom="3"></garden-map>');
+    expect(last().html).not.toContain('<script');
   });
 });

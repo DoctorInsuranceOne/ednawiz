@@ -273,8 +273,14 @@ button.edna-item:hover:not(:disabled) {
 
 .edna-form__buttons {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
+}
+
+.edna-form__note {
+  margin: 0;
+  color: var(--_muted);
 }
 
 .edna-input {

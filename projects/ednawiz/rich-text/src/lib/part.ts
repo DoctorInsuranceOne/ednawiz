@@ -100,10 +100,34 @@ export interface EdnaField {
   readonly placeholder?: string;
 }
 
+/** One more button of a form, beside the one that applies it. */
+export interface EdnaFormAction {
+  /** Its label key is the tool's id, a dot and this id ('find.all'). */
+  readonly id: string;
+  /** In English. */
+  readonly label: string;
+  /**
+   * Gets what is typed in the fields. The form stays open. What it answers is shown under the fields: a
+   * sentence about what happened, or nothing.
+   */
+  run(editor: Editor, values: Readonly<Record<string, string>>): string | null;
+}
+
 /** A button that opens a small form. */
 export interface EdnaFormTool extends EdnaToolBase {
   readonly kind: 'form';
   readonly fields: readonly EdnaField[];
+  /** More buttons, each doing something else with what is typed. */
+  readonly actions?: readonly EdnaFormAction[];
+  /** What the button that applies it says, in English, when "Apply" is not it. Its key is the id and '.apply'. */
+  readonly applyLabel?: string;
+  /** The form stays open when it was applied, for something done several times in a row. */
+  readonly keepOpen?: boolean;
+  /**
+   * Told what is typed in the fields: when the form opens, each time something in it changes, and with
+   * null when it closes.
+   */
+  typing?(editor: Editor, values: Readonly<Record<string, string>> | null): void;
   /** Offers a file from the computer as well, over the fields. */
   readonly file?: Pick<EdnaFileTool, 'accept' | 'pick' | 'label'>;
   /** Offers the app's own pictures too. Answers like `submit`. */

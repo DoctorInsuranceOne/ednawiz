@@ -85,6 +85,9 @@ One `<div>` with an id, and the sections in it. Everything that has looks has an
 One stylesheet, in this order:
 
 ```css
+/* 0. The fonts the page uses, of those the setup loads, between two marks. */
+/*font-0*/@font-face{font-family:"Inter";src:url("/fonts/inter.woff2") format("woff2");font-weight:100 900;font-display:swap}/*.*/
+
 /* 1. What every page needs. Weak (:where), so that anything else wins. */
 :where(#i5gr),:where(#i5gr) *{box-sizing:border-box}
 :where(#i5gr){overflow-x:clip}
@@ -92,16 +95,19 @@ One stylesheet, in this order:
 :where(#i5gr) :is(p,h1,h2,h3,h4,h5,h6,ul,ol,blockquote,pre):first-child{margin-top:0}
 :where(#i5gr) :is(p,h1,h2,h3,h4,h5,h6,ul,ol,blockquote,pre):last-child{margin-bottom:0}
 
-/* 2. Only when the page has a table, or a box that is a link. */
+/* 2. Only when the page has a table, a box that is a link, or something that comes into view. */
 :where(#i5gr) .edna-table{width:100%;border-collapse:collapse}
 :where(#i5gr) .edna-table :is(td,th){min-width:var(--edna-column,0); … }
 :where(#i5gr) a.edna-link:any-link{display:block;color:inherit;text-decoration:none}
+@media (prefers-reduced-motion:no-preference){@supports (animation-timeline:view()){
+  .edna-in-rise{animation-name:edna-in-rise} @keyframes edna-in-rise{from{opacity:0;translate:0 32px}} … }}
 
 /* 3. The CSS of each element of your own that the page has, between two marks. */
 /*price*/.our-price{padding:8px}/*.*/
 
-/* 4. The page's own: one rule for each id. */
+/* 4. The page's own: one rule for each id, and one for each look that things share. */
 #i5gr{font-family:system-ui, sans-serif;line-height:1.5;}
+.edna-look-big-title{--edna-look:"Big title";color:#b91c1c;font-size:30px;}
 #itxn{padding-top:48px;padding-right:24px;padding-bottom:48px;padding-left:24px;}
 #i7b9{display:grid;grid-template-columns:minmax(0, 1fr) minmax(0, 1fr);gap:24px;}
 #iecp2{overflow-x:auto;border-width:1px;border-style:solid;border-color:#cbd5e1;border-radius:10px;
@@ -120,6 +126,12 @@ One stylesheet, in this order:
 - **The widths are media queries on the width of the window**, not of the element the page is in. A page shown
   in a narrow column of a wide window keeps its desktop arrangement. In a frame, it follows the frame.
 - A thing placed freely has `position: absolute` inside its section, with `left`, `top` and `width`.
+- **A look that things share is a class**, `edna-look-` and its name in plain letters, on each thing that has it.
+  Its rule keeps the name the person gave it in `--edna-look`. A thing's own rule (`#id`) wins over its look. A
+  look that nothing uses is in the project and not in the CSS.
+- **Coming into view is CSS and nothing else**: a class (`edna-in-fade`, `-rise`, `-left`, `-right`, `-grow`) and
+  an animation that follows the scrolling. A browser that cannot do it (`animation-timeline`), and a person who
+  asked their device for less movement, see everything where it stands. No script, and nothing to load.
 
 ## Showing a page
 
@@ -176,7 +188,8 @@ protected readonly trusted = computed(() =>
 
 `{ html }` or `{ html, css }` with no project is read as well as it can be:
 
-- It is cleaned first: scripts, event attributes, forms and their controls, and `name` attributes are taken out.
+- It is cleaned first: scripts, event attributes, forms and their controls, `name` attributes, and every frame
+  that is not the player of a video are taken out.
 - `<style>` elements in the HTML are taken out and read with the CSS. `@import` rules are dropped.
 - With CSS, the page is laid out where nobody sees it, to ask the browser what the stylesheet does. That is how
   columns made by a stylesheet, not by `style` attributes, are found.
@@ -208,9 +221,32 @@ save(): void {
 }
 ```
 
+## For a mail program: `inlineStyles`
+
+Most mail programs read the `style` of an element and little else. `inlineStyles` writes the looks of a page
+where they read them:
+
+```ts
+import { inlineStyles } from 'ednawiz/builder';
+
+const mail = inlineStyles(page); // one string of HTML
+```
+
+- Every rule that says how a thing looks is copied into the `style` of each element it is for: the page's own
+  rules, the looks things share, the rules for tables, and the CSS of your own elements.
+- What cannot be written on an element stays in one `<style>` at the start: the rules for other widths, for
+  states such as `:hover`, `@font-face`, and animations. A mail program that understands them finds them there;
+  the others show the desktop arrangement.
+- It runs in a browser, or in Node with jsdom. It changes nothing of the page it is given.
+- **It cannot make a mail program do what it does not do.** Things side by side are laid out with `display: grid`,
+  and things placed freely with `position: absolute`: many mail programs leave both out and show the things one
+  under the other. Videos, forms and web components do not work in mail at all. For a page that is made to be
+  mailed, build it in one column, with `pageSetup({ free: false })`, and send yourself a test.
+
 ## What the saved page is not
 
 - Not a whole document. Add the `<html>`, `<head>` and `<body>` of your own.
 - Not made for programs that read little CSS, such as mail programs: the looks are in a stylesheet with media
-  queries, not on the elements. Turning it into something for those is a job for another tool.
+  queries, not on the elements. [`inlineStyles`](#for-a-mail-program-inlinestyles) writes them on the elements;
+  what such a program cannot lay out stays what it cannot lay out.
 - Not a place for scripts. None is kept.

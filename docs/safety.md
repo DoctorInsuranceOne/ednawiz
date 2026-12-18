@@ -17,12 +17,27 @@ data: an editor runs in the browser of the person who uses it, and that person c
 - A picture is only kept when its address is accepted: `http`, `https`, `data:image/` and relative addresses by
   default, or what `images({ accepts })` says. The other files of a picture (`<source srcset>`) are held to the
   same rule, address by address.
+- With `videos()`, a frame is only kept when its address is the player of one of the part's sites, written the
+  way that site's `frame` writes it. Any other `<iframe>` is dropped. A video file follows
+  `videos({ accepts })`.
+- `<edna-text-view>` and `cleanText` hold HTML to the same rules, with no editor: what they show or give back
+  is what an editor with that profile would keep.
 
 ### The builder
 
 - A page that is opened is cleaned with [DOMPurify](https://github.com/cure53/DOMPurify): scripts, event
   attributes and addresses that run something are taken out. Forms and their controls (`form`, `input`,
   `textarea`, `select`, `button`) and `name` attributes are taken out too.
+- **A frame is taken out unless it is the player of a video**: an `<iframe>` whose address is exactly what the
+  video element writes for YouTube (`https://www.youtube-nocookie.com/embed/…`) or Vimeo
+  (`https://player.vimeo.com/video/…`). `srcdoc` is always taken off.
+- **The one form on a page is the one [`formElement()`](builder-setup.md#a-form-formelement) draws**, when your
+  setup has it. It is made from a template of EdnaWiz, with every word of the person written as text, and it is
+  drawn again from its settings each time a page is opened. A form written into the stored HTML is taken out
+  like any other. It is sent only to an address your setup accepts: within your site, unless you say otherwise.
+- **A tag nobody knows is taken out, unless it is the web component of one of your own elements**
+  (`component: { tag }`). Its attributes are kept, except any that start with `on`. Its script is the one your
+  setup names: nothing in a page can name another.
 - The `project` is cleaned the same way, thing by thing. A project is kept by your app, and what is kept
   somewhere can be tampered with.
 - `@import` is dropped from the CSS of a page that is opened.
@@ -44,7 +59,8 @@ data: an editor runs in the browser of the person who uses it, and that person c
 1. **Clean the HTML on your server**, with a cleaner made for it, before storing or showing it: allow the
    elements and attributes you expect (`style`, `id`, `class`, `href`, `src`, `alt`, `title`, `width`, `target`,
    `rel`, `colspan`, `rowspan`, and `data-edna` with the `data-…` of your elements), and only the kinds of
-   address you accept. For a text with pictures, tables and columns, that also means the elements `figure`,
+   address you accept. **A Node server can use the text editor's own rules**: see
+   [`cleanText`](rich-text.md#the-cleaner-by-itself-cleantextprofile-html). For a text with pictures, tables and columns, that also means the elements `figure`,
    `figcaption`, `picture` and `source`, and the attributes `srcset`, `type`, `media`, `sizes`, `role` and
    `data-columns`.
 2. **Clean the CSS of a page too.** A stylesheet can fetch addresses (`url(…)`, `@import`) and cover a page with
@@ -60,8 +76,34 @@ data: an editor runs in the browser of the person who uses it, and that person c
    cleaned copy only, or a frame with `sandbox=""`. See [Showing a page](saved-page.md#showing-a-page).
 6. **Replace variables safely.** A variable is plain text in the HTML (`{{first_name}}`). Escape the value you
    put in its place, or a name with a `<` in it becomes HTML.
-7. **Decide who may use your own elements.** An element's settings are `data-` attributes that anyone can edit
+7. **Protect what receives a form.** A form on a page is sent by the reader's browser to your address, with
+   whatever the reader, or a robot, puts in it. Check every field, and protect the address against forged
+   requests.
+8. **Decide who may use your own elements.** An element's settings are `data-` attributes that anyone can edit
    in what they send. If your server draws something from them, check them as you check any input.
+
+## Videos
+
+A video of YouTube or Vimeo is a frame of another site in your page. That site's script runs **inside the
+frame**, not in your page, and it can set its own cookies there when the video plays. Three things are yours:
+
+1. **Your server's cleaner** has to let `<iframe>` through for those addresses and no others, with `src`, `title`,
+   `allow`, `allowfullscreen`, `loading`, `referrerpolicy` and `style`. Check the address with a whole match, not
+   with "starts with": `https://www.youtube-nocookie.com.example.org/` starts the same way.
+2. **A Content-Security-Policy** needs `frame-src https://www.youtube-nocookie.com https://player.vimeo.com`.
+3. **Whether your readers must be asked first** is a question of the law where they live. EdnaWiz writes the
+   address of YouTube that sets no cookie until the video is played, and loads nothing in the editor until
+   somebody presses play.
+
+## Working together, comments and changes
+
+- With `together()`, what an editor receives from your server is put into the text as it comes. **Your server is
+  what decides who may send changes for a text**, and it should hand on only what it took from somebody who may.
+  A change cannot bring in what the profile has no part for: it is read with the profile, like everything else.
+- The names of people (`others`, `author`) and the words of comments are shown as plain text.
+- `<ins>`, `<del>` and `data-comment` are in the stored HTML while a text is reviewed. Your server's cleaner has
+  to allow them (`ins`, `del`, `data-by`, `datetime`, `data-comment`) for texts that use those parts, and readers
+  should get `acceptChanges(html)` and `withoutComments(html)`.
 
 ## A strict Content-Security-Policy
 
@@ -72,6 +114,8 @@ Version 0.1 has not been tried under a strict Content-Security-Policy. What is k
 - The page engine and the cleaner are loaded as ordinary chunks of your own app, from your own address.
 - Pictures are shown from the addresses people choose: `img-src` has to allow them, and `data:` when you give no
   `upload`.
+- Fonts of `webFonts` need `font-src`, videos need `frame-src` and `media-src`, and the script of a web
+  component of yours is loaded into the builder's page from the address you gave (`script-src`).
 
 ## Reporting a problem
 

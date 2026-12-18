@@ -5,9 +5,10 @@ API; the changes are listed here.
 
 ## 0.2.0 (not released yet)
 
-For texts that are shown on a website, such as a blog entry. Everything here is in the text editor.
+What a blog entry editor needs, and what was listed as missing from 0.1: in the text editor, in the builder, and
+for the apps that use them.
 
-### New
+### New in the text editor
 
 - **Captions.** A picture gets a caption that is written under it like any other text, with bold words and
   links. It is written as a `<figure>` with a `<figcaption>`, and a `<figure>` from elsewhere is read the same
@@ -23,6 +24,52 @@ For texts that are shown on a website, such as a blog entry. Everything here is 
 - **Tables that only lay things out**: no lines, no header cells, `role="presentation"`. New look
   `tables({ looks: { layoutCell } })` and tool `tableLayout`.
 - **A list item may start with a heading**, when the profile has `headings()`.
+- **Videos**, a new part: `videos({ sites, upload, accepts, maxBytes, types, widths })`. A video of YouTube or
+  Vimeo by the address the browser shows, or a video file. In the editor it is a still box until somebody presses
+  play. Not in `fullTextProfile()`.
+- **Find and replace**, a new part: `findReplace()`. It is in `fullTextProfile()`.
+- **A spelling checker of its own**, a new part: `spelling({ dictionaries, known, learned, most })`, with
+  `ednaWordList(words)` to make a dictionary of a plain list. EdnaWiz brings no word lists. Not in
+  `fullTextProfile()`.
+- **Tracked changes**, a new part: `changes({ tracking, author })`, written as `<ins>` and `<del>`, with
+  `acceptChanges(html)` and `rejectChanges(html)` for the HTML to publish. Not in `fullTextProfile()`.
+- **Comments**, a new part: `comments({ list, added, resolved })`. The HTML marks the words; your app keeps the
+  comments. `withoutComments(html)` takes the marks off. Not in `fullTextProfile()`.
+- **Several people in one text at once**, a new part: `together({ version, send, moved })`, with `receive`,
+  `others` and `version` on what it gives. It needs a server of yours that keeps the changes in order. Not in
+  `fullTextProfile()`.
+- A form tool of a part may have more buttons than one: `actions`, `applyLabel`, `keepOpen`, `typing`.
+
+### New in the builder
+
+- **Video**: `videoElement()`, in the usual setup. The cleaner lets a frame through when it is the player of a
+  video of YouTube or Vimeo, and no other.
+- **Forms on a page**: `formElement({ accepts })`. Fields written one on a line, sent to an address of your
+  site. Not in the usual setup.
+- **Coming into view**: a thing fades in, rises, comes from a side or grows as the page is scrolled to it. CSS
+  only, and still for people who asked for less movement.
+- **Fonts loaded with the page**: `setup.webFonts`. The builder shows them, and a saved page has the
+  `@font-face` rules of the ones it uses.
+- **Pictures in the cells of a table.**
+- **Column widths that differ at each width**: how many stand side by side, and how wide each is, at the tablet
+  and at the phone by themselves.
+- **Looks that things share**: the letters, colours, border and room inside of one thing, under a name, given to
+  others. Change the look and each of them changes. Written as a class.
+- **A notice when a page was put together again from its HTML** because its project was not the one of that
+  HTML, and a new output `opened` that says what a page was opened from.
+- **Web components**: an element of your own may be a custom element with a script of its own:
+  `component: { tag, script }`.
+- **For mail programs**: `inlineStyles(page)` writes the looks of a page on its elements.
+
+### New for the apps that use it
+
+- **`<edna-text-view>`** shows a text with its looks, cleaned by its profile. `cleanText(profile, html)` is the
+  cleaner by itself: in a browser, and in Node with jsdom.
+- **`withParts` and `withoutParts`** put another part in the place of a built-in one, and take parts out.
+- **`ednawiz/testing`**, a new entry point: `ednaTextBench(profile, html)` runs a profile with no browser, and
+  `ednaJsdom()` gives jsdom what the editors need.
+- **`ednawiz/labels`**, a new entry point: every label in German, Spanish, French and Portuguese.
+  `missingLabels(all, translated)` says what a translation of your own still lacks.
 
 ### Fixed
 
@@ -31,18 +78,40 @@ For texts that are shown on a website, such as a blog entry. Everything here is 
 
 ### Changed, and worth knowing
 
-- **A profile made with `fullTextProfile()` now has columns.** A profile that lists its parts is as it was.
-- **The HTML of everything that existed is written exactly as before.** Only a picture with a caption or with
-  other formats, a table that only lays things out and columns are written in a new way, and none of those could
-  be made before.
+- **A profile made with `fullTextProfile()` now has columns and find and replace.** A profile that lists its
+  parts is as it was.
+- **A setup made with `pageSetup()` now has the video element.** Give `elements: []` for none. A setup that
+  gives `elements` has the ones it gives, as before.
+- **The HTML of everything that existed is written exactly as before.** Only what could not be made before is
+  written in a new way.
 - A text that holds a `<figure>`, a `<picture>` or `role="presentation"` was read as a plain picture or table
   before, and lost the rest when it was saved. It is now kept.
+- **The builder's cleaner keeps a frame that is the player of a video** of YouTube or Vimeo. Every other frame
+  is taken out, as before. If your pages must have no frames, take `videoElement()` out of the setup and clean
+  frames out on your server.
+- The CSS of a saved page may start with `@font-face` rules, may hold classes (`edna-look-…`, `edna-in-…`), and
+  an element of a page may have a class. A page made with 0.1 is opened and written as before.
+- The builder's panel has a new group of settings, "A look shared with others", and the setting "When the page
+  is scrolled to it".
 - Backspace at the start of a paragraph right after a picture now selects the picture, and deletes it when
   pressed again. It used to delete it at once.
-- New labels to translate: `imageCaption`, `image.captionHere`, `tableLayout`, `sideBySide`, `sideBySide2`,
-  `sideBySide3`, `sideBySide4`, `sideAdd`, `sideWidths` with its three values, `sideUndo` and `sideRemove`.
+- New labels to translate, for apps that have their own translation: those of the new parts (`video…`,
+  `findReplace…`, `spelling…`, `change…`, `comment…`), `imageCaption`, `image.captionHere`, `tableLayout`,
+  `sideBySide…`, `sideAdd`, `sideWidths…`, `sideUndo`, `sideRemove`, and in the builder `page.say.rebuilt`,
+  `page.say.rebuiltSeen`, `page.say.lookName`, `page.say.lookTaken`, `page.sets.shared`, `page.set.sharedLook`,
+  `page.set.lookUpdate`, `page.set.lookStop`, `page.set.lookNew`, `page.set.enters…`, `page.block.video` and
+  `page.set.element.video.…`. `missingLabels` lists them for your profile and setup.
 - A server-side cleaner has to keep `figure`, `figcaption`, `picture`, `source`, `srcset`, `role` and
-  `data-columns` for the new things to survive it.
+  `data-columns` for the new things of a text to survive it, and `iframe` (for the players' addresses only),
+  `video`, `ins`, `del` and `data-comment` when those parts are used.
+
+### Not in it
+
+- Find and replace, spelling, comments, tracked changes and several people at once are parts of the text editor.
+  In the builder they work inside the text that is being written, not across a page.
+- Tracked changes mark words. A change of format, or of what a text is made of, is not marked.
+- The French, the German and the Portuguese were written by the authors and read by no native speaker yet.
+- Tried in Chromium browsers only, as 0.1 was.
 
 ## 0.1.0 (2026-12-18)
 

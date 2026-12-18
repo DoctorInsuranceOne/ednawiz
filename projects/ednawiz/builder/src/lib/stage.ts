@@ -3,8 +3,17 @@ import { ɵhexColors as hexColors } from 'ednawiz';
 import type { Component as Part, Editor } from 'grapesjs';
 import { type Style, together } from './css';
 import { Elements } from './elements';
-import { type EdnaPage, PROJECT, type Project, markOf, neededCss } from './page';
+import {
+  type EdnaPage,
+  type EdnaWebFont,
+  PROJECT,
+  type Project,
+  fontCssFor,
+  markOf,
+  neededCss,
+} from './page';
 import { writeLinks } from './links';
+import { lookOf, lookStyle } from './looks';
 import { type EdnaKind, HOLDERS, type Thing } from './things';
 import { type EdnaWidth, mediaOf } from './widths';
 
@@ -53,6 +62,8 @@ export class Stage {
   changed: () => void = () => undefined;
   /** The elements of the app's own. */
   elements = new Elements();
+  /** The fonts the app loads with a page. */
+  fonts: readonly EdnaWebFont[] = [];
 
   constructor(
     readonly engine: Editor,
@@ -149,18 +160,33 @@ export class Stage {
 
   /** What is set for it at one width, and only there. */
   own(component: Part, at = this.at()): Style {
-    return (this.rule(component, at)?.getStyle() ?? {}) as Style;
+    return this.ruleStyle(`#${component.getId()}`, at);
   }
 
-  /** What holds for it at a width: what is set there and at the wider ones. */
+  /**
+   * What holds for it at a width: what is set there and at the wider ones, over what the look it shares
+   * with other things says.
+   */
   style(component: Part, at = this.at()): Style {
     const all: Record<string, string> = {};
+    const look = lookOf(component);
+    // What is set on the thing itself wins over its look at every width.
+    for (let each = 0; look && each <= at; each++) Object.assign(all, lookStyle(this, look, each));
     for (let each = 0; each <= at; each++) Object.assign(all, this.own(component, each));
     return all;
   }
 
   setStyle(component: Part, change: StyleChange, at = this.at()): void {
-    const rule = this.rule(component, at);
+    this.setRuleStyle(`#${component.getId()}`, change, at);
+  }
+
+  /** What one rule of the page says at one width: `#id` for a thing, `.class` for what several share. */
+  ruleStyle(selector: string, at: number): Style {
+    return (this.engine.Css.getRule(selector, this.media(at))?.getStyle() ?? {}) as Style;
+  }
+
+  setRuleStyle(selector: string, change: StyleChange, at: number): void {
+    const rule = this.engine.Css.getRule(selector, this.media(at));
     const style: Record<string, string> = { ...(rule?.getStyle() as Style | undefined) };
     for (const [name, value] of Object.entries(change)) {
       delete style[name]; // written again at the end, so that the newest wins over a shorthand
@@ -170,16 +196,17 @@ export class Stage {
       if (rule) this.engine.Css.remove(rule);
       return;
     }
-    this.engine.Css.setRule(`#${component.getId()}`, style, this.media(at));
+    this.engine.Css.setRule(selector, style, this.media(at));
+  }
+
+  dropRule(selector: string, at: number): void {
+    const rule = this.engine.Css.getRule(selector, this.media(at));
+    if (rule) this.engine.Css.remove(rule);
   }
 
   private media(at: number): { atRuleType?: string; atRuleParams?: string } {
     const media = mediaOf(this.widths[at]!);
     return media ? { atRuleType: 'media', atRuleParams: media } : {};
-  }
-
-  private rule(component: Part, at: number) {
-    return this.engine.Css.getRule(`#${component.getId()}`, this.media(at));
   }
 
   // Changes ------------------------------------------------------------------------------------------
@@ -311,10 +338,12 @@ export class Stage {
     holder.append(...this.inner(root).map((each) => this.written(each, document)));
     writeLinks(holder);
     const html = hexColors(holder.outerHTML);
+    const own = this.engine.getCss({ avoidProtected: true }) ?? '';
     const css = hexColors(
-      neededCss(`#${id}`, holder) +
+      fontCssFor(this.fonts, html, own) +
+        neededCss(`#${id}`, holder) +
         this.elements.cssFor(holder) +
-        (this.engine.getCss({ avoidProtected: true }) ?? ''),
+        own,
     );
     const project: Project = {
       version: PROJECT,

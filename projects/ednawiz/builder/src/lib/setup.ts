@@ -18,6 +18,8 @@ import {
 } from 'ednawiz/rich-text';
 import { BLOCKS, type EdnaBlock } from './blocks';
 import type { EdnaElement } from './elements';
+import type { EdnaWebFont } from './page';
+import { videoElement } from './video';
 import { type EdnaWidth, WIDTHS } from './widths';
 
 /** What one use of the builder offers. */
@@ -40,6 +42,12 @@ export interface EdnaBuilderSetup {
   readonly colors: readonly string[];
   /** Says whether an address may be used for a link. By default: http, https, mailto, tel and `#place`. */
   readonly links?: (href: string) => boolean;
+  /**
+   * Fonts that are loaded with the page, each from a file the app keeps. Name each one in `fonts` too, to
+   * have it chosen from: `{ value: '"Inter", sans-serif', label: 'Inter' }`. A page gets the rules for the
+   * ones it uses, and the builder shows them while it is built.
+   */
+  readonly webFonts?: readonly EdnaWebFont[];
 }
 
 const FONTS: readonly EdnaOption[] = [
@@ -76,7 +84,7 @@ export function pageSetup(change: Partial<EdnaBuilderSetup> = {}): EdnaBuilderSe
   const font = change.fonts ?? FONTS;
   return {
     blocks: BLOCKS,
-    elements: [],
+    elements: [videoElement()],
     widths: WIDTHS,
     text: {
       parts: [

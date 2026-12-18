@@ -17,3 +17,11 @@ export const EDNAWIZ_CONFIG = new InjectionToken<EdnaWizConfig>('EDNAWIZ_CONFIG'
 export function provideEdnaWiz(config: EdnaWizConfig): EnvironmentProviders {
   return makeEnvironmentProviders([{ provide: EDNAWIZ_CONFIG, useValue: config }]);
 }
+
+/**
+ * The keys a translation does not have yet: every key of `all` that `translated` has no words for. `all`
+ * is what `textLabels(profile)` or `builderLabels(setup)` gives. For a test of your own translation.
+ */
+export function missingLabels(all: EdnaLabels, translated: EdnaLabels): string[] {
+  return Object.keys(all).filter((key) => !translated[key]?.trim());
+}

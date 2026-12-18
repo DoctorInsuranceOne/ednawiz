@@ -72,7 +72,11 @@ export class EdnaBuilderSettings {
       label,
       settings: fitting
         .filter((setting) => setting.group === id)
-        .map((setting) => ({ setting, ...this.read(setting, component) })),
+        .map((setting) => ({
+          setting,
+          options: [...(setting.options ?? []), ...(setting.optionsOf?.(stage, component) ?? [])],
+          ...this.read(setting, component),
+        })),
     })).filter(({ settings }) => settings.length);
   });
 
@@ -119,8 +123,8 @@ export class EdnaBuilderSettings {
       : this.say()(`page.set.${setting.id}.${option.value || 'none'}`, option.label);
   }
 
-  protected known(setting: Setting, value: string): boolean {
-    return !!setting.options?.some((option) => option.value === value);
+  protected known(options: readonly EdnaOption[], value: string): boolean {
+    return options.some((option) => option.value === value);
   }
 
   private read(setting: Setting, component: Part): { value: string; usual: string; own: boolean } {

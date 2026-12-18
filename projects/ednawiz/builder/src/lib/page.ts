@@ -1,4 +1,5 @@
 import { withoutElementCss } from './elements';
+import { ENTERS, entersCss } from './enters';
 import { LINK, linkCss } from './links';
 import { TABLE, tableCss } from './table';
 
@@ -66,16 +67,60 @@ export function groundCss(root: string): string {
   );
 }
 
-/** What only some pages need, by the class it is for. */
+/** What only some pages need, by what is on the page that needs it. */
 const FOR_SOME = [
-  [TABLE, tableCss],
-  [LINK, linkCss],
+  [`.${TABLE}`, tableCss],
+  [`.${LINK}`, linkCss],
+  [`[class*="${ENTERS}"]`, entersCss],
 ] as const;
 
 /** The CSS a page needs besides its own: that of every page, and that of the tables when it has any. */
 export function neededCss(root: string, page: Element): string {
-  const some = FOR_SOME.filter(([name]) => page.querySelector(`.${name}`));
+  const some = FOR_SOME.filter(([needs]) => page.querySelector(needs));
   return groundCss(root) + some.map(([, css]) => css(root)).join('');
+}
+
+/** A font that is loaded with the page, from a file the app keeps. */
+export interface EdnaWebFont {
+  /** Its name, as it is written in the list of fonts to choose from: 'Inter'. */
+  readonly family: string;
+  /** The address of its file. A `.woff2` file is what every browser of today reads. */
+  readonly src: string;
+  /** How heavy the letters of this file are: '400', '700', or '100 900' for a file with all of them. */
+  readonly weight?: string;
+  readonly style?: 'normal' | 'italic';
+}
+
+function fontFace({ family, src, weight, style }: EdnaWebFont): string {
+  const kind = /\.(woff2?|ttf|otf)([?#]|$)/i.exec(src)?.[1]?.toLowerCase();
+  const format = kind
+    ? ` format("${kind === 'ttf' ? 'truetype' : kind === 'otf' ? 'opentype' : kind}")`
+    : '';
+  return (
+    `@font-face{font-family:${JSON.stringify(family)};src:url(${JSON.stringify(src)})${format};` +
+    `${weight ? `font-weight:${weight};` : ''}${style ? `font-style:${style};` : ''}font-display:swap}`
+  );
+}
+
+/** The rules that load these fonts. */
+export function fontCss(fonts: readonly EdnaWebFont[]): string {
+  return fonts.map(fontFace).join('');
+}
+
+/**
+ * The rules for the fonts a page uses, each lot between marks, to find it again when the page is opened:
+ * a font may have another file by then.
+ */
+export function fontCssFor(fonts: readonly EdnaWebFont[], html: string, css: string): string {
+  const text = `${html}\n${css}`.toLowerCase();
+  const families = [...new Set(fonts.map(({ family }) => family))];
+  return families
+    .filter((family) => text.includes(family.toLowerCase()))
+    .map((family, at) => {
+      const faces = fonts.filter((each) => each.family === family);
+      return `/*font-${at}*/${fontCss(faces)}/*.*/`;
+    })
+    .join('');
 }
 
 /** A page's own CSS, without what `neededCss` put before it. */
