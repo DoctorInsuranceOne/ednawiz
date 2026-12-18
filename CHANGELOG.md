@@ -3,7 +3,7 @@
 EdnaWiz follows [semantic versioning](https://semver.org). While it is 0.x, a minor version may change the
 API; the changes are listed here.
 
-## 0.2.0 (not released yet)
+## 0.2.0 (2026-12-22)
 
 What a blog entry editor needs, and what was listed as missing from 0.1: in the text editor, in the builder, and
 for the apps that use them.
