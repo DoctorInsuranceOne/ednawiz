@@ -3,7 +3,7 @@
 EdnaWiz follows [semantic versioning](https://semver.org). While it is 0.x, a minor version may change the
 API; the changes are listed here.
 
-## 0.3.0 (not released yet)
+## 0.3.0 (2026-12-22)
 
 For pages that were made elsewhere and are opened in the builder, and for the sites pages are shown on.
 
