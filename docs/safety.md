@@ -40,7 +40,8 @@ data: an editor runs in the browser of the person who uses it, and that person c
   setup names: nothing in a page can name another.
 - The `project` is cleaned the same way, thing by thing. A project is kept by your app, and what is kept
   somewhere can be tampered with.
-- `@import` is dropped from the CSS of a page that is opened.
+- `@import` is dropped from the CSS of a page that is opened, and what would end the `<style>` it is put in is
+  written so that it does not.
 - What `render` of [your own elements](builder-setup.md#elements-of-your-own) gives is cleaned in the same way,
   and `ednaHtml` writes every value as text.
 - A link of a button, a picture or a box is only kept when its address is accepted: `http`, `https`, `mailto`,
@@ -60,16 +61,19 @@ data: an editor runs in the browser of the person who uses it, and that person c
    elements and attributes you expect (`style`, `id`, `class`, `href`, `src`, `alt`, `title`, `width`, `target`,
    `rel`, `colspan`, `rowspan`, and `data-edna` with the `data-…` of your elements), and only the kinds of
    address you accept. **A Node server can use the text editor's own rules**: see
-   [`cleanText`](rich-text.md#the-cleaner-by-itself-cleantextprofile-html). For a text with pictures, tables and columns, that also means the elements `figure`,
-   `figcaption`, `picture` and `source`, and the attributes `srcset`, `type`, `media`, `sizes`, `role` and
-   `data-columns`.
+   [`cleanText`](rich-text.md#the-cleaner-by-itself-cleantextprofile-html) for a text, and
+   [`cleanPage`](#a-page-cleanpagepage-setup) for a page. For a text with pictures, tables and columns, that
+   also means the elements `figure`, `figcaption`, `picture` and `source`, and the attributes `srcset`, `type`,
+   `media`, `sizes`, `role` and `data-columns`. A page may also have `data-edna-…` on its things.
 2. **Clean the CSS of a page too.** A stylesheet can fetch addresses (`url(…)`, `@import`) and cover a page with
    something else. Allow what the builder writes: rules for ids, the page's own table and link rules, media
    queries by width, and the CSS of your own elements, which you can add yourself instead of trusting the copy in
-   the page.
+   the page. `cleanPage` takes out what loads another stylesheet and what could end a `<style>`; it does not
+   judge the addresses in `url(…)` or what a rule makes a page look like.
 3. **Keep the builder's own `html`, `css` and `project` apart from the cleaned copy**, so the project still
    belongs to them. See [The saved page](saved-page.md#store-all-three-as-they-are). What the builder opens is
-   cleaned by the builder again.
+   cleaned by the builder again. With `cleanPage` one copy is enough: a page the builder wrote comes back from
+   it as it was.
 4. **Check uploads on your server**: the kind of the file by what is in it, its size, and who may store it.
    `types` and `maxBytes` are a convenience in the browser.
 5. **Show what you cleaned, not what you received.** In Angular that means `bypassSecurityTrustHtml` on the
@@ -81,6 +85,49 @@ data: an editor runs in the browser of the person who uses it, and that person c
    requests.
 8. **Decide who may use your own elements.** An element's settings are `data-` attributes that anyone can edit
    in what they send. If your server draws something from them, check them as you check any input.
+
+## A page: `cleanPage(page, setup)`
+
+```ts
+import './edna-node'; // a window and a document for Node: see below
+import { cleanPage } from 'ednawiz/builder';
+
+// Where a page is saved. SETUP is the setup your builder has.
+const kept = await cleanPage({ html: body.html, css: body.css, project: body.project }, SETUP);
+// Store kept.html, kept.css and kept.project. Show kept.html with kept.css.
+```
+
+What the builder would keep of a page when it opens it, with no builder made:
+
+- From the HTML: scripts, event attributes, addresses that run something, forms and their controls, `name`
+  attributes, frames that are not the player of a video, and tags nobody knows. `<style>` elements are taken
+  out of the HTML and put with the CSS.
+- From the CSS: `@import`, and the old ways a stylesheet could run something. What would end the `<style>` the
+  CSS is put in is written so that it does not. The rules themselves are kept.
+- **A page the builder wrote comes back letter for letter**, so its `project` still opens it exactly, and one
+  copy is enough to keep. A page that was changed on its way comes back cleaned, and the builder then reads its
+  HTML, as it does for [any page whose project is not its own](builder.md#the-page).
+- **Give it the setup your builder has.** Its elements say which tags of your own are let through, and
+  [the form](builder-setup.md#a-form-formelement) is drawn again from its settings, with your rule for where it
+  may be sent. With no setup it uses `pageSetup()`, which has no form: a form is then taken out.
+- The `project` is given back as it was. Nothing reads it but the builder, which cleans it thing by thing when
+  it opens the page.
+- It answers with a promise, because it loads its cleaner ([DOMPurify](https://github.com/cure53/DOMPurify))
+  when it is first used.
+
+It needs a `window` and a `document`. A browser has them. On a Node server, with
+[jsdom](https://github.com/jsdom/jsdom):
+
+```ts
+// edna-node.ts: imported once, before anything of EdnaWiz.
+import '@angular/compiler'; // outside an Angular build, an Angular library is compiled as it loads
+import { JSDOM } from 'jsdom';
+
+const { window } = new JSDOM('');
+Object.assign(globalThis, { window, document: window.document });
+```
+
+A server that is not Node cleans with a tool of its own language, set as the list above says.
 
 ## Videos
 

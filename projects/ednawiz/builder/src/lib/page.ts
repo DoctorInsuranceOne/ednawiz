@@ -123,6 +123,23 @@ export function fontCssFor(fonts: readonly EdnaWebFont[], html: string, css: str
     .join('');
 }
 
+/**
+ * A stylesheet with nothing in it that fetches another one, nothing that ends the `<style>` it may be put
+ * in, and none of the old ways a stylesheet could run a script. Its rules are kept as they are: CSS that
+ * changes how a page looks is what a stylesheet is for.
+ */
+export function cleanCss(css: string): string {
+  return (
+    css
+      .replace(/@import\b[^;]*;?/gi, '')
+      .replace(/<(?=\/\s*style)/gi, '\\3c ')
+      .replace(/\bexpression\s*\(/gi, 'none(')
+      // Not `scroll-behavior`, which is a property of today.
+      .replace(/(^|[;{\s])(?:-moz-binding|behavior)\s*:[^;}]*;?/gi, '$1')
+      .replace(/\b(?:java|vb)script\s*:/gi, '')
+  );
+}
+
 /** A page's own CSS, without what `neededCss` put before it. */
 export function ownCss(root: string, css: string): string {
   const own = FOR_SOME.reduce((left, [, some]) => left.replace(some(root), ''), css);

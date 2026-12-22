@@ -172,17 +172,24 @@ The same as opening the HTML in an editor and taking its value, with no editor m
 cleaner for a Node server that matches the profile exactly:
 
 ```ts
-// On a Node server, once, before anything of EdnaWiz is used:
+// edna-node.ts: imported once on a Node server, before anything of EdnaWiz.
+import '@angular/compiler'; // outside an Angular build, an Angular library is compiled as it loads
 import { JSDOM } from 'jsdom';
 
 const { window } = new JSDOM('');
-Object.assign(globalThis, { window, document: window.document, navigator: window.navigator });
+Object.assign(globalThis, { window, document: window.document });
 ```
 
 ```ts
 // Then, where an entry is saved:
+import './edna-node';
+import { cleanText } from 'ednawiz/rich-text';
+
 const cleanHtml = cleanText(ENTRY, body.html);
 ```
+
+The server needs `ednawiz` with the Angular packages it stands on, `@angular/compiler` and `jsdom` installed.
+For a page of the builder, the same lines and [`cleanPage`](safety.md#a-page-cleanpagepage-setup).
 
 A server that is not Node cleans with a tool of its own language, set to the same tags and styles: the list is in
 [Safety](safety.md#what-you-have-to-do).

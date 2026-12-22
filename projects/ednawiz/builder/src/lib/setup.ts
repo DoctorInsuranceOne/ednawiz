@@ -48,6 +48,17 @@ export interface EdnaBuilderSetup {
    * ones it uses, and the builder shows them while it is built.
    */
   readonly webFonts?: readonly EdnaWebFont[];
+  /**
+   * The CSS of the site the pages are shown on, as text: its letters, its colours, how its headings, links
+   * and lists look. The page is built with it, so that it looks there as it will look on the site, and it
+   * is no part of what is given back: the site has it already, once, and not a copy with every page.
+   */
+  readonly siteCss?: string;
+  /**
+   * The class, or classes, of the element the site shows a page in, for the rules of `siteCss` that go by
+   * it: `'post-body'` for `.post-body h2 { … }`.
+   */
+  readonly siteClass?: string;
 }
 
 const FONTS: readonly EdnaOption[] = [

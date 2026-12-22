@@ -15,7 +15,7 @@ EdnaWiz stores nothing and sends nothing: there is no server behind it, no accou
 | Import from | What is there |
 | --- | --- |
 | `ednawiz/rich-text` | `<edna-rich-text>`, its parts, `<edna-text-view>` to show a text, `cleanText` |
-| `ednawiz/builder` | `<edna-builder>`, its setup, `inlineStyles` for mail |
+| `ednawiz/builder` | `<edna-builder>`, its setup, `inlineStyles` for mail, `cleanPage` for a server |
 | `ednawiz/labels` | The words in German, Spanish, French and Portuguese |
 | `ednawiz/testing` | For the tests of your own app: a profile with no browser |
 | `ednawiz` | What they share: `provideEdnaWiz`, the picture types, the icons |
@@ -231,7 +231,13 @@ itself when a page opens. An app that only uses the text editor carries none of 
 - **Each width by itself**: what is changed on the phone stays on the phone. There, columns stand one under the
   other and free things are back in line, until somebody arranges them. Their order can be changed at each width
   too, among the things they stand with.
-- Press twice on a text to write in it.
+- Press twice on a text to write in it. Every tool for writing shows, in as many rows as it takes.
+- **A picture** can have a caption, written under it like any other line, and can be kept in several files
+  (AVIF, WebP, other sizes): it is written as a `<figure>` and a `<picture>`.
+- **Find and replace** goes across the whole page: every text, heading, caption, button and table.
+- **The styles of your site** (`siteCss`) are shown while a page is built, and are no part of what is saved.
+- **HTML made elsewhere** opens as a few things and not a hundred: paragraphs that follow each other are one
+  text, a `<picture>` is a picture, a `<figcaption>` a caption, and columns stack on a phone.
 - **A table** is written in the same way. The plus signs beside it add a row or a column, the lines between the
   columns are dragged, and cells are joined and coloured while it is written in. Its lines, its header and the room
   in its cells are settings of the whole table. Where it does not fit, as on a phone, it slides sideways inside its

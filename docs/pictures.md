@@ -55,8 +55,8 @@ upload: async (file) => {
 
 ## The same picture in other formats
 
-In the text editor a picture can come with other files of itself: a lighter format for the browsers that know
-it (AVIF, WebP), or sizes that fit the screen. Answer `upload` with a picture instead of an address, or give
+A picture can come with other files of itself, in the text editor and in the builder: a lighter format for the
+browsers that know it (AVIF, WebP), or sizes that fit the screen. Answer `upload` with a picture instead of an address, or give
 `sources` on the pictures of your `library`:
 
 ```ts
@@ -93,7 +93,12 @@ It is written as a `<picture>`: a browser shows the first source it can, and `sr
 ```
 
 - Every address in a `srcset` has to pass `accepts`.
-- The builder writes the `src` only: its pictures have no other formats yet.
+- **In the builder** such a picture is one thing on the page, whatever the number of its files, and its settings
+  say which other files it has. Its `<picture>` is written with `style="display: contents"`: it takes no place
+  of its own, and the `<img>` stands in line as it does while the page is built. A `<picture>` in HTML that is
+  opened is read the same way; a class or a style of its own is kept on it.
+- **Another picture in its place drops the files of the one before**, and its `srcset` and `sizes`, which a
+  browser would go on showing. A picture that is typed by its address has one file.
 
 ## Limits: `maxBytes` and `types`
 

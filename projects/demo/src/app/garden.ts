@@ -31,16 +31,21 @@ const KEPT: EdnaPicture[] = [
   ['Morning mist', '#e8eef2', '#a9c7a0', ['#f4b6c2', '#f4b6c2', '#f7d6dd']],
   ['Pink row', DAY, '#7fb069', ['#f4b6c2', '#e98aa3', '#f4b6c2', '#e98aa3', '#f4b6c2']],
   ['White row', '#cfe8dc', '#7fb069', ['#ffffff', '#f1f5f9', '#ffffff', '#f1f5f9']],
-].map(([name, sky, hill, petals]) => ({
-  name: name as string,
-  alt: `A drawing: ${(name as string).toLowerCase()}`,
-  src: drawing(
+].map(([name, sky, hill, petals], at) => {
+  const src = drawing(
     sky as string,
     hill as string,
     petals as string[],
     sky === '#2b3a67' ? '#f1f5f9' : undefined,
-  ),
-}));
+  );
+  return {
+    name: name as string,
+    alt: `A drawing: ${(name as string).toLowerCase()}`,
+    src,
+    // The first one is kept in two files, as an app that makes lighter formats would keep it.
+    ...(at === 0 ? { sources: [{ srcset: 'tulips.svg', type: 'image/svg+xml' }] } : {}),
+  };
+});
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const AT_A_TIME = 6;

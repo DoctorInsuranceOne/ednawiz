@@ -36,6 +36,19 @@
       >
         <edna-icon [shapes]="icons.redo" />
       </button>
+      <button
+        type="button"
+        class="edna-tool"
+        data-edna-stop
+        data-tool="find"
+        [class.edna-tool--on]="finding()"
+        [attr.aria-pressed]="finding()"
+        [attr.aria-label]="word('page.find')"
+        [attr.title]="word('page.find')"
+        (click)="find()"
+      >
+        <edna-icon [shapes]="icons.find" />
+      </button>
     </div>
     <div class="edna-bar__group" role="group" [attr.aria-label]="word('page.wide')">
       @for (width of used().widths; track width.id; let at = $index) {
@@ -99,22 +112,33 @@
     </div>
   </edna-bar>
   @if (typing(); as typing) {
-    <div class="edna-builder__text">
-      <edna-text-toolbar
-        [editor]="typing.editor"
-        [version]="typed()"
-        [tools]="textTools()"
-        [say]="say()"
-        (problem)="problem.set($event)"
-      />
-      <button type="button" class="edna-button edna-button--main" (click)="stopTyping()">
-        {{ word('page.writing') }}
-      </button>
+    <div
+      #writing
+      class="edna-builder__text"
+      [class.edna-builder__text--over]="reach() > 0"
+      [class.edna-builder__text--fresh]="fresh()"
+    >
+      <div class="edna-builder__text-tools">
+        <edna-text-toolbar
+          [editor]="typing.editor"
+          [version]="typed()"
+          [tools]="textTools()"
+          [say]="say()"
+          (problem)="problem.set($event)"
+        />
+        <button type="button" class="edna-button edna-button--main" (click)="stopTyping()">
+          {{ word('page.writing') }}
+        </button>
+      </div>
+      <!-- Under the tools, and not under what they cover. -->
+      @if (problem()) {
+        <p class="edna-problem edna-builder__problem" role="alert">{{ problem() }}</p>
+      }
     </div>
   }
 </div>
 
-@if (problem()) {
+@if (problem() && !typing()) {
   <p class="edna-problem edna-builder__problem" role="alert">{{ problem() }}</p>
 }
 @if (rebuilt()) {
@@ -193,6 +217,15 @@
         [write]="writeIn"
         [grow]="grow"
       />
+      @if (finding()) {
+        <edna-builder-find
+          [stage]="stage"
+          [view]="view()!"
+          [word]="words()"
+          [writing]="typing()?.component ?? null"
+          (closed)="finding.set(false)"
+        />
+      }
       @if (typing(); as typing) {
         <edna-text-beside
           [editor]="typing.editor"
@@ -223,6 +256,7 @@
         [name]="name()"
         [moved]="view()?.moved() ?? 0"
         (rewriting)="stopTyping()"
+        (writing)="writeIn($event)"
       />
     }
   </div>

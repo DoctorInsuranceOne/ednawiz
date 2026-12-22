@@ -24,6 +24,7 @@ import {
   ɵusualPictures as usualPictures,
 } from 'ednawiz';
 import type { EdnaOption, ɵSay as Say } from 'ednawiz/rich-text';
+import { fileNames, filesOf, setFiles } from './files';
 import { isFree } from './free';
 import { hasLink, holdsLinks, linkAround, opens } from './links';
 import { WORDS, type Word } from './labels';
@@ -49,6 +50,8 @@ export class EdnaBuilderSettings {
   readonly name = input.required<(component: Part) => string>();
   /** Told before something changes more than a style: what is being written has to be on the page first. */
   readonly rewriting = output<void>();
+  /** Told when a setting made something to write in, such as a caption: the cursor goes there. */
+  readonly writing = output<Part>();
 
   protected readonly icons = EDNA_ICONS;
   private readonly all = computed(() => settingsOf(this.setup()));
@@ -99,6 +102,14 @@ export class EdnaBuilderSettings {
     if (holdsLinks(stage, component)) return 'page.say.linksIn';
     const nameless = stage.kind(component) === 'picture' && !component.getAttributes()['alt'];
     return nameless ? 'page.say.nameless' : null;
+  });
+
+  /** The other files of the picture that is selected, by their kinds: 'AVIF', 'WEBP'. */
+  protected readonly files = computed(() => {
+    const stage = this.stage();
+    stage.version();
+    const component = this.component();
+    return stage.kind(component) === 'picture' ? fileNames(filesOf(component)).join(', ') : '';
   });
 
   /** Part of something free is off the screen, where nobody will see it. */
@@ -174,6 +185,20 @@ export class EdnaBuilderSettings {
     });
     if (problem) this.complain(setting, problem as Word);
     else this.problem.set(null);
+    const next = problem ? null : setting.next?.(stage, component);
+    if (next) this.writing.emit(next);
+  }
+
+  /** What comes with a picture that was chosen: what it shows, and the other files of itself. */
+  private with(setting: Setting, component: Part, picture: Omit<EdnaPicture, 'src'>): void {
+    if (setting.id !== 'picture') return; // a background is one file
+    const { alt, sources = [] } = picture;
+    if (!alt && !sources.length) return;
+    this.stage().edit(() => {
+      // What was said before was about the picture before.
+      if (alt) component.addAttributes({ alt });
+      setFiles(component, sources);
+    });
   }
 
   protected reset(setting: Setting): void {
@@ -208,10 +233,7 @@ export class EdnaBuilderSettings {
     if (!asking || asking.component !== this.component()) return; // something else was selected meanwhile
     const { setting, component } = asking;
     this.set(setting, picture.src);
-    // What it shows goes with it: what was said before was about the picture before.
-    if (setting.id === 'picture' && picture.alt) {
-      this.stage().edit(() => component.addAttributes({ alt: picture.alt }));
-    }
+    this.with(setting, component, picture);
   }
 
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -232,11 +254,14 @@ export class EdnaBuilderSettings {
     box.value = ''; // so that choosing the same file again is noticed
     if (!file) return;
     const component = this.component();
-    const { src, problem } = await takePicture(file, this.pictures(), (key) =>
+    const { src, sources, alt, problem } = await takePicture(file, this.pictures(), (key) =>
       this.say()(key, PICTURE_LABELS[key]),
     );
     if (component !== this.component()) return; // something else was selected meanwhile
     if (problem) this.problem.set({ id: setting.id, text: problem });
-    else if (src) this.set(setting, src);
+    else if (src) {
+      this.set(setting, src);
+      this.with(setting, component, { sources, alt });
+    }
   }
 }

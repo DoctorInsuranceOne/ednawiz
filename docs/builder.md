@@ -47,6 +47,8 @@ interface EdnaPage {
 - **Any HTML can be opened**: `{ html }` alone, or `{ html, css }`. It is read as well as it can be. See
   [Opening HTML made elsewhere](saved-page.md#opening-html-made-elsewhere).
 - **An empty page** is `{ html: '' }`.
+- **A server that receives a page cleans it with [`cleanPage`](safety.md#a-page-cleanpagepage-setup)**, which
+  keeps what the builder would keep.
 - **A page whose `project` is not the one of its `html` and `css` is put together again from the HTML**, and the
   builder says so above the page, until the person presses "I have looked" (`page.say.rebuilt`): something
   changed the HTML or the CSS after the builder wrote them, so what is on the screen may differ from what was
@@ -66,7 +68,8 @@ edna-builder { --edna-builder-height: 80vh; }
 ```
 
 It takes the whole width it is given. With less than 900 pixels of its own width, the list of blocks and the
-settings open over the page, one at a time, from two buttons in its bar. The page itself is always drawn at the
+settings open over the page, one at a time, from two buttons in its bar. The bar stands in two rows where one
+is not enough: no tool is ever out of sight. The page itself is always drawn at the
 true width of the screen size that is chosen, and made smaller when there is less room than that.
 
 While the engine loads, the builder says "Opening the page…" (`page.say.loading`).
@@ -83,8 +86,20 @@ While the engine loads, the builder says "Opening the page…" (`page.say.loadin
 - **Desktop, tablet and phone**, chosen in the bar. What is changed at a width holds for that width and the
   narrower ones, and never for the wider ones. On the phone, columns stand one under the other and free things
   are back in line, until somebody arranges them there.
-- **Writing**: press twice on a text, a heading, a button or a table to write in it. The tools of the text editor
-  take the place of the bar while writing. Escape, or a press elsewhere, ends it.
+- **Writing**: press twice on a text, a heading, a caption, a button or a table to write in it. The tools of the
+  text editor take the place of the bar while writing, and all of them show: where one row is not enough they
+  stand in two or more, over the top of the page, and the page is moved just enough to keep what is being
+  written in sight. For the length of a double press after a text is opened, the tools take no press and the
+  page stays still, so the second press of two lands where it was aimed. Escape, or a press elsewhere, ends it.
+- **Pictures**: a picture is chosen from the computer, by its address, or from [your own](pictures.md).
+  "Caption under it" puts it in a figure, with a line of words under it that is written like any other line;
+  switching it off takes the caption away. A picture your app keeps in
+  [several files](pictures.md#the-same-picture-in-other-formats) keeps them all, and its settings say which.
+- **Find and replace**, in the bar, or Ctrl (or ⌘) and F on the page: finds words in everything that is written
+  on the page (texts, headings, captions, buttons and tables), marks every place, goes from one to the next, and
+  writes other words in one place or in all of them, which is one step to undo. Capitals only count when the
+  words looked for have one, and words do not run from one paragraph into the next. What a picture says for
+  people who cannot see it and the settings of your own elements are not looked in.
 - **Tables**: the plus signs beside a table add a row or a column, the lines between columns are dragged, and
   cells are joined and coloured while it is written in. A cell can hold a picture: the picture tool is with the
   others while a table is written in, and takes pictures as the page does (`setup.pictures`). Where a table does
@@ -117,8 +132,9 @@ Everything on a page is one of these. The kind decides what can be put in it and
 | Box | Holds other things, with its own background and border. It can be a link | `<div>`, or `<a class="edna-link">` when it opens an address |
 | Text | Paragraphs, lists and headings, written as one | `<div>` with them in it |
 | Heading | A single heading or paragraph | `<h1>` to `<h6>`, or `<p>` |
+| Caption | The words under a picture | `<figcaption>`, in a `<figure>` that is a box with the picture in it |
 | Button | A link drawn as a button | `<a href>` |
-| Picture | A picture. It can be a link | `<img>`, or `<a href><img></a>` |
+| Picture | A picture. It can be a link, and it can be kept in several files | `<img>`, `<a href><img></a>`, or a `<picture>` with a `<source>` for each other file |
 | Table | Rows and columns of cells | `<div>` with `<table class="edna-table">` in it |
 | Line, space | A line across, and empty room | `<hr>`, and an empty `<div>` with a height |
 | Element | One of [your own](builder-setup.md#elements-of-your-own), drawn by your app from its settings | `<div data-edna="its id">` |
@@ -128,7 +144,7 @@ Everything on a page is one of these. The kind decides what can be put in it and
 
 - Tab reaches the bar, the lists, the page and the settings. The bar is one stop: the arrow keys move inside it.
 - On the page: Enter writes in what is selected, Escape selects what holds it, Delete removes it, Ctrl (or ⌘) and
-  D copies it, Ctrl (or ⌘) and Z undoes.
+  D copies it, Ctrl (or ⌘) and Z undoes, Ctrl (or ⌘) and F finds words on the whole page.
 - Alt, Shift and the up or down arrow move what is selected among the things it stands with.
 - The arrow keys move a thing that is placed freely.
 - The list of layers reaches everything on the page without a pointer.
@@ -136,11 +152,13 @@ Everything on a page is one of these. The kind decides what can be put in it and
 ## What the builder does not do
 
 - It does not store anything, and sends nothing anywhere. Saving is your `pageChange` or your Save button.
-- It does not show your app's stylesheet in the page. The page is drawn in a frame of its own, with its own CSS,
-  so it looks in the builder as it will look by itself.
+- It does not show your app's stylesheet in the page by itself. The page is drawn in a frame of its own, with its
+  own CSS, so it looks in the builder as it will look by itself. Pages that are shown on a site with styles of
+  its own are built with those when you name them: see
+  [The styles of your site](builder-setup.md#the-styles-of-your-site-sitecss).
 - It does not write a whole document: no `<html>`, `<head>` or `<body>`. `html` is one `<div>`.
 - It does not run scripts, and keeps no form but [the one it makes itself](builder-setup.md#a-form-formelement).
   See [Safety](safety.md).
-- Find and replace, spelling, comments, tracked changes and several people at once are parts of the text editor.
-  In the builder they work inside the text that is being written when the part is in `setup.text`, and not
-  across a page.
+- Spelling, comments, tracked changes and several people at once are parts of the text editor. In the builder
+  they work inside the text that is being written when the part is in `setup.text`, and not across a page.
+  Finding words is the builder's own, and goes across the whole page.

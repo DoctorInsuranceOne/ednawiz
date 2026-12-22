@@ -1,5 +1,6 @@
 import { type Style, parseStyle } from './css';
 import { ELEMENT } from './elements';
+import { FILES, readPicture } from './files';
 import { LINK } from './links';
 import { readPictureLink } from './picture';
 import { readTable } from './table';
@@ -67,30 +68,115 @@ function base(element: HTMLElement): Pick<Thing, 'tag' | 'attributes' | 'classes
   };
 }
 
-/** Reads everything in an element. Loose words become a paragraph. */
-function readInside(element: Element, styleOf: StyleOf): Thing[] {
-  const things: Thing[] = [];
+/** What a text keeps of the looks of a paragraph or a heading. */
+const KEPT_IN_A_TEXT = new Set(['text-align', 'line-height', 'margin-left']);
+/** What a text cannot hold. */
+const NOT_WORDS =
+  'img, picture, figure, table, svg, video, audio, iframe, object, embed, canvas, [data-edna]';
+
+/**
+ * True for a paragraph, a heading, a list or a quote that is written together with the ones next to it,
+ * as one text. A paragraph or a heading with looks of its own that a text would not keep, such as a class,
+ * stays a thing by itself.
+ */
+function joins(element: HTMLElement): boolean {
+  if (!WRITING.has(element.tagName) || element.querySelector(NOT_WORDS)) return false;
+  if (!LINES.has(element.tagName) || !isLine(element)) return true; // a text already, by itself
+  const style = parseStyle(element.getAttribute('style') ?? '');
+  return (
+    element.getAttributeNames().every((name) => name === 'style') &&
+    Object.keys(style).every((name) => KEPT_IN_A_TEXT.has(name))
+  );
+}
+
+/** Several paragraphs, headings and lists as the one text they are. */
+function textOf(run: readonly HTMLElement[]): Thing {
+  return {
+    kind: 'text',
+    tag: 'div',
+    attributes: {},
+    classes: [],
+    style: {},
+    html: run.map((each) => each.outerHTML).join(''),
+  };
+}
+
+/**
+ * Reads things that stand one after the other. Loose words become a paragraph, and paragraphs, headings
+ * and lists that follow each other become one text: a page made of words is not a hundred pieces.
+ */
+function readNodes(nodes: readonly Node[], document: Document, styleOf: StyleOf): Thing[] {
+  const pieces: HTMLElement[] = [];
   let words: Node[] = [];
-  const close = () => {
+  const closeWords = () => {
     if (words.some((node) => !isBlank(node))) {
-      const line = element.ownerDocument.createElement('p');
+      const line = document.createElement('p');
       line.append(...words.map((node) => node.cloneNode(true)));
-      things.push(readThing(line, styleOf));
+      pieces.push(line);
     }
     words = [];
   };
-  for (const node of Array.from(element.childNodes)) {
+  for (const node of nodes) {
     const inline =
       node.nodeType === Node.TEXT_NODE ||
       (IN_TEXT.has(node.nodeName) && !standsAlone(node as HTMLElement, styleOf));
     if (inline) words.push(node);
     else if (node.nodeType === Node.ELEMENT_NODE) {
-      close();
-      things.push(readThing(node as HTMLElement, styleOf));
+      closeWords();
+      pieces.push(node as HTMLElement);
     }
   }
-  close();
+  closeWords();
+
+  const things: Thing[] = [];
+  let run: HTMLElement[] = [];
+  const closeRun = () => {
+    if (run.length > 1) things.push(textOf(run));
+    else if (run.length) things.push(readThing(run[0]!, styleOf));
+    run = [];
+  };
+  for (const piece of pieces) {
+    if (joins(piece)) run.push(piece);
+    else {
+      closeRun();
+      things.push(readThing(piece, styleOf));
+    }
+  }
+  closeRun();
   return things;
+}
+
+/** Reads everything in an element. */
+function readInside(element: Element, styleOf: StyleOf): Thing[] {
+  return readNodes(Array.from(element.childNodes), element.ownerDocument, styleOf);
+}
+
+/** Where a picture stands across its line, said the way the settings say it. */
+const STANDS: Readonly<Record<string, Style>> = {
+  center: { display: 'block', 'margin-left': 'auto', 'margin-right': 'auto' },
+  right: { display: 'block', 'margin-left': 'auto' },
+};
+
+/**
+ * A paragraph with nothing in it but a picture is that picture: what writes texts puts each picture in a
+ * paragraph of its own. One that says more than where the picture stands is left as it is.
+ */
+function readLonePicture(element: HTMLElement, styleOf: StyleOf): Thing | null {
+  if (element.tagName !== 'P') return null;
+  const nodes = Array.from(element.childNodes).filter(
+    (node) => !isBlank(node) && node.nodeName !== 'BR',
+  );
+  const [only] = nodes as HTMLElement[];
+  if (nodes.length !== 1 || !/^(IMG|PICTURE|A)$/.test(only!.nodeName)) return null;
+  if (only!.tagName === 'A' && !only!.querySelector('img')) return null;
+  const { 'text-align': side, ...more } = parseStyle(element.getAttribute('style') ?? '');
+  if (element.getAttributeNames().some((name) => name !== 'style') || Object.keys(more).length) {
+    return null;
+  }
+  const read = readThing(only!, styleOf);
+  if (read.kind === 'picture') return { ...read, style: { ...STANDS[side ?? ''], ...read.style } };
+  // A link with looks of its own around the picture: a box that opens an address.
+  return read.kind === 'box' && !STANDS[side ?? ''] ? read : null;
 }
 
 /**
@@ -143,6 +229,15 @@ export function readThing(element: HTMLElement, styleOf: StyleOf = written): Thi
 
   if (element.hasAttribute(ELEMENT)) return whole('element');
   if (tag === 'IMG') return { ...same, kind: 'picture', html: '' };
+  // One picture in several files is one picture here too, which keeps the list of its other files.
+  const several = readPicture(element);
+  if (several) {
+    const image = base(several.image);
+    const attributes = several.files
+      ? { ...image.attributes, [FILES]: several.files }
+      : image.attributes;
+    return { ...image, attributes, kind: 'picture', html: '' };
+  }
   if (tag === 'SPAN' && isButtonInLink(element)) return { ...whole('button'), tag: 'a' };
   if (tag === 'A' && element.classList.contains(LINK)) {
     const classes = same.classes.filter((name) => name !== LINK);
@@ -152,6 +247,8 @@ export function readThing(element: HTMLElement, styleOf: StyleOf = written): Thi
   if (linked) return { ...linked, kind: 'picture', tag: 'img', html: '' };
   const table = readTabular(element, styleOf);
   if (table) return table;
+  const alone = readLonePicture(element, styleOf);
+  if (alone) return alone;
   if (tag === 'HR') return { ...same, kind: 'rule', html: '' };
   if (tag === 'A' && isLine(element)) return whole('button');
   if (LINES.has(tag) && isLine(element)) return whole('line');
@@ -166,12 +263,16 @@ export function readThing(element: HTMLElement, styleOf: StyleOf = written): Thi
       html: element.outerHTML,
     };
   }
+  // The words under a picture are written as any line is, or as a text when they are paragraphs.
+  if (tag === 'FIGCAPTION' && isLine(element)) return whole('line');
+  if (tag === 'FIGCAPTION' && isWriting(element, styleOf)) return whole('text');
   if (!HOLDING.has(tag)) return whole('other');
   if (isGrid(element, styleOf)) {
     return {
       ...same,
       kind: 'columns',
       things: elementsOf(element).map((each) => readColumn(each, styleOf)),
+      from: element,
     };
   }
   if (isWriting(element, styleOf)) return whole('text');
@@ -240,20 +341,17 @@ export function readPage(body: HTMLElement, styleOf: StyleOf = written): PageRea
     if (loose.length) sections.push(sectionOf(loose));
     loose = [];
   };
-  const pile = body.ownerDocument.createElement('div');
+  let pile: Node[] = [];
   const unpile = () => {
-    if (pile.childNodes.length) loose.push(...readInside(pile, styleOf));
-    pile.replaceChildren();
+    if (pile.length) loose.push(...readNodes(pile, body.ownerDocument, styleOf));
+    pile = [];
   };
   for (const node of Array.from(holder.childNodes)) {
     if (BANDS.has(node.nodeName)) {
       unpile();
       close();
       sections.push(readSection(node as HTMLElement, styleOf));
-    } else if (node.nodeType === Node.ELEMENT_NODE && !IN_TEXT.has(node.nodeName)) {
-      unpile();
-      loose.push(readThing(node as HTMLElement, styleOf));
-    } else pile.append(node.cloneNode(true));
+    } else pile.push(node);
   }
   unpile();
   close();

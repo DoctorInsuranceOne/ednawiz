@@ -8,6 +8,7 @@ import {
   pageSetup,
   videoElement,
 } from 'ednawiz/builder';
+import { ENTRY, SITE_CLASS, SITE_CSS } from './entry';
 import { FLOWER } from './flower';
 import { ELEMENTS, PICTURES } from './garden';
 import { SPANISH } from './spanish';
@@ -49,15 +50,34 @@ const GARDEN = `
       <b>Freely</b> and drop it anywhere. Press twice on a text or a table to write in it. Then look
       at the phone, and arrange it there too. <b>Ticket</b>, <b>Gardener</b> and
       <b>Days until</b> (a web component) are elements of this demo's own, and a picture can come
-      from its own pictures. Under <b>Settings</b>: a look to share with other things, and how a
-      thing comes into view.
+      from its own pictures. Under <b>Settings</b>: a look to share with other things, how a thing
+      comes into view, and a caption for a picture. The magnifying glass finds words on the whole
+      page.
     </p>
-    <edna-builder
-      [(page)]="page"
-      [setup]="setup"
-      [labels]="spanish() ? words : english"
-      (opened)="from.set($event.from)"
-    />
+    <p class="about which">
+      On the screen:
+      <button type="button" [attr.aria-pressed]="!elsewhere()" (click)="elsewhere.set(false)">
+        A page of a garden
+      </button>
+      <button type="button" [attr.aria-pressed]="elsewhere()" (click)="elsewhere.set(true)">
+        An entry made elsewhere, in the styles of its site
+      </button>
+    </p>
+    @if (elsewhere()) {
+      <edna-builder
+        [(page)]="entry"
+        [setup]="entrySetup"
+        [labels]="spanish() ? words : english"
+        (opened)="from.set($event.from)"
+      />
+    } @else {
+      <edna-builder
+        [(page)]="page"
+        [setup]="setup"
+        [labels]="spanish() ? words : english"
+        (opened)="from.set($event.from)"
+      />
+    }
     <p class="about">The page on the screen was opened from: {{ from() }}.</p>
     <section aria-label="The page by itself">
       <h2>
@@ -111,6 +131,10 @@ export class PageDemo {
   protected readonly english = { 'page.group.garden': 'Of this garden' };
   protected readonly shown = signal(700);
   protected readonly page = signal<EdnaPage>({ html: GARDEN });
+  /** An entry as a site keeps it, written by something else: plain HTML, with none of the site's styles. */
+  protected readonly entry = signal<EdnaPage>({ html: ENTRY });
+  protected readonly elsewhere = signal(false);
+  private readonly now = computed(() => (this.elsewhere() ? this.entry() : this.page()));
   protected readonly from = signal('nothing yet');
 
   /** Everything a page can have, with a video, a form, and the elements and pictures of this demo's own. */
@@ -119,28 +143,38 @@ export class PageDemo {
     pictures: PICTURES,
   });
 
+  /** The same, built in the styles of the site the entry is shown on. They are no part of the entry. */
+  protected readonly entrySetup = pageSetup({
+    elements: [videoElement()],
+    pictures: PICTURES,
+    siteCss: SITE_CSS,
+    siteClass: SITE_CLASS,
+  });
+
   private readonly sanitizer = inject(DomSanitizer);
   /** Shown in a frame that may run nothing (`sandbox`). */
   protected readonly alone = computed(() => {
-    const { html, css = '' } = this.page();
+    const { html, css = '' } = this.now();
+    // An entry is shown where the styles of its site are, in what the site puts it in.
+    const [site, around] = this.elsewhere() ? [SITE_CSS, ` class="${SITE_CLASS}"`] : ['', ''];
     return this.sanitizer.bypassSecurityTrustHtml(
-      `<!doctype html><meta name="viewport" content="width=device-width"><style>body{margin:0}${css}</style>${html}`,
+      `<!doctype html><meta name="viewport" content="width=device-width"><style>body{margin:0}${site}${css}</style><div${around}>${html}</div>`,
     );
   });
   /** The same page as a mail program would get it. */
   protected readonly mail = computed(() =>
     this.sanitizer.bypassSecurityTrustHtml(
-      `<!doctype html><body style="margin:0">${inlineStyles(this.page())}`,
+      `<!doctype html><body style="margin:0">${inlineStyles(this.now())}`,
     ),
   );
   protected readonly lines = computed(() => {
-    const { html, css = '' } = this.page();
+    const { html, css = '' } = this.now();
     const short = (text: string) => text.replace(/(data:[^"]{24})[^"]*/g, '$1…');
     return `${short(html).replace(/(?<!^)<(?!\/|b|strong|li|span)/g, '\n<')}\n\n${short(css).replace(/}/g, '}\n')}`;
   });
 
   protected again(): void {
-    const { html, css } = this.page();
-    this.page.set({ html: `${html} `, css });
+    const { html, css } = this.now();
+    (this.elsewhere() ? this.entry : this.page).set({ html: `${html} `, css });
   }
 }

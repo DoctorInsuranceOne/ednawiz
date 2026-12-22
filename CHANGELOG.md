@@ -3,6 +3,60 @@
 EdnaWiz follows [semantic versioning](https://semver.org). While it is 0.x, a minor version may change the
 API; the changes are listed here.
 
+## 0.3.0 (not released yet)
+
+For pages that were made elsewhere and are opened in the builder, and for the sites pages are shown on.
+
+### New in the builder
+
+- **A picture in several files.** A `<picture>` in a page that is opened is a picture to work with, and keeps
+  its other files (AVIF, WebP, other sizes). A picture of the `library`, or one `upload` answers with, keeps its
+  `sources` too, and the settings of a picture say which other files it has. It is written as a `<picture>` that
+  takes no place of its own (`display: contents`).
+- **Captions.** A `<figcaption>` is a caption to write in, like any line. "Caption under it", in the settings of
+  a picture, puts the picture in a `<figure>` with a caption under it, and takes it away again. A caption nobody
+  wrote in is not part of the HTML.
+- **A table with pictures in its cells opens as a table.** Before, one picture in any cell kept the whole table
+  as a piece of HTML that could not be written in.
+- **Paragraphs that follow each other open as one text**, with the headings, lists and quotes among them, so a
+  page of words is a few things and not one for each paragraph. A paragraph or a heading with an id, a class or
+  a style a text does not keep stays a thing by itself. A paragraph with nothing in it but a picture opens as
+  that picture.
+- **Every tool for writing shows.** The tools of a text stand in as many rows as they need, over the top of the
+  page, where they were one row that slid sideways with nothing to say so. The page is moved just enough to keep
+  what is being written out from under them, and a sentence about something that went wrong shows under them.
+  The bar of the page itself stands in two rows in a narrow builder, for the same reason.
+- **The styles of your site**: `setup.siteCss`, and `setup.siteClass` for the rules that go by what is around a
+  page. A page is built with them, and they are no part of what is given back, so no page stores a copy of the
+  site's stylesheet. With them, a new page gets no font of its own.
+- **Columns stack on a phone on a page that is opened with CSS of its own**, as they did on a page without.
+  Where the page's CSS arranges them for a narrow screen itself, that is left as it is.
+- **Find and replace across the whole page**: a tool in the bar, and Ctrl (or ⌘) and F on the page. Every text,
+  heading, caption, button and table is looked in, every place is marked, and "Replace all" is one step to undo.
+
+### New for apps
+
+- **`cleanPage(page, setup)`**, from `ednawiz/builder`: what the builder would keep of a page, for the server
+  that receives one. It runs in Node with jsdom. A page the builder wrote comes back letter for letter, so its
+  `project` still opens it exactly.
+- New labels: `page.find` and the nine under it (`.words`, `.by`, `.previous`, `.next`, `.one`, `.all`,
+  `.close`, `.none`, `.done`), `page.say.files`, `page.captionHere`, `page.kind.caption` and `page.set.caption`.
+  They are in the four languages of `ednawiz/labels`.
+
+### Changed
+
+- HTML that is opened with no project is read as said above: fewer and larger things than before. A page that
+  is opened from its `project` is exactly as it was.
+- Choosing another picture takes the `srcset` and `sizes` of the one before off it. A browser went on showing
+  the old picture.
+- The CSS of a page that is opened: besides `@import`, what would end the `<style>` it is put in is written so
+  that it does not.
+
+### Fixed in the docs
+
+- The lines for a Node server that cleans with `cleanText`: outside an Angular build `@angular/compiler` has to
+  be imported first, and Node 21 and later do not let `navigator` be replaced.
+
 ## 0.2.0 (2026-12-22)
 
 What a blog entry editor needs, and what was listed as missing from 0.1: in the text editor, in the builder, and

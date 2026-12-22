@@ -38,6 +38,8 @@ export interface Thing {
   /** The HTML in it, for the kinds that hold no other things. */
   readonly html?: string;
   readonly things?: readonly Thing[];
+  /** For columns: the element they were read from, to ask what its stylesheet does at other widths. */
+  readonly from?: HTMLElement;
 }
 
 /** The kinds that hold other things. */

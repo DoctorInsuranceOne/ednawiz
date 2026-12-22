@@ -20,7 +20,8 @@ interface EdnaPage {
   to them: the builder leaves it and reads the HTML and CSS instead. That works, and is how pages made elsewhere
   are opened, but it is a reading, not the page exactly as it was.
 - So keep what the builder gave for the builder, and make the cleaned copy you show to readers **beside** it, not
-  in its place.
+  in its place. A Node server that cleans with [`cleanPage`](safety.md#a-page-cleanpagepage-setup) needs one copy
+  only: a page the builder wrote comes back from it letter for letter.
 
 ```ts
 /** What to keep for one page. */
@@ -192,12 +193,19 @@ protected readonly trusted = computed(() =>
   that is not the player of a video are taken out.
 - `<style>` elements in the HTML are taken out and read with the CSS. `@import` rules are dropped.
 - With CSS, the page is laid out where nobody sees it, to ask the browser what the stylesheet does. That is how
-  columns made by a stylesheet, not by `style` attributes, are found.
+  columns made by a stylesheet, not by `style` attributes, are found. The CSS of your site
+  ([`siteCss`](builder-setup.md#the-styles-of-your-site-sitecss)) is part of that.
 - Each element becomes one of [the kinds of things](builder.md#the-kinds-of-things), by the rules in
   [How a block's HTML is read](builder-setup.md#how-a-blocks-html-is-read). What stands outside any section is
   put in sections.
-- A page with no CSS that says nothing about its letters gets a plain font (`system-ui`), which can be changed,
-  and its columns are stacked for the phone.
+- Paragraphs, headings and lists that follow each other become one text, so a page of words is a few things and
+  not one for each paragraph. A paragraph with nothing in it but a picture becomes that picture.
+- A `<picture>` becomes a picture that keeps its other files, and a `<figcaption>` a caption to write in.
+- A page with no CSS that says nothing about its letters gets a plain font (`system-ui`), which can be changed.
+  With `siteCss` the site says what its letters are.
+- Columns are stacked for the phone, also on a page that comes with CSS: most stylesheets say how things look
+  and nothing about a narrow screen. Where the page's CSS arranges the columns for a narrow screen itself, with
+  a rule in a `@media` for it or a grid that takes as many columns as fit, that is left as it is.
 - What cannot be read as anything is kept whole, as "HTML": it can be moved, sized and styled, and not changed
   inside.
 

@@ -16,7 +16,7 @@ describe('a page', () => {
       `<section id="s"><div id="in"><h1 id="h">Hello</h1><div id="cols" style="display:grid;grid-template-columns:2fr 1fr"><div id="a"><p>One</p><p>Two</p></div><div id="b"><img id="pic" src="a.png"></div></div><a id="go" href="/go" style="display:inline-block">Go</a></div></section>`,
     );
     expect(outline(stage)).toBe(
-      'section #s\n inside #in\n  line Hello\n  columns #cols\n   column #a\n    line One\n    line Two\n   column #b\n    picture #pic\n  button #go\n',
+      'section #s\n inside #in\n  line Hello\n  columns #cols\n   column #a\n    text\n   column #b\n    picture #pic\n  button #go\n',
     );
   });
 
@@ -34,8 +34,10 @@ describe('a page', () => {
 
   it('puts what stands loose in a section', () => {
     const stage = buildPage('Hello <b>you</b><h2>Title</h2><ul><li>One</li></ul>');
-    expect(outline(stage)).toMatch(
-      /^section.*\n inside.*\n {2}line Hello <b>you<\/b>\n {2}line Title\n {2}text/,
+    // Words, a heading and a list that follow each other are one text.
+    expect(outline(stage)).toMatch(/^section.*\n inside.*\n {2}text\n$/);
+    expect(stage.html(stage.inner(stage.insideOf(stage.inner(stage.page)[0]!))[0]!)).toBe(
+      '<p>Hello <b>you</b></p><h2>Title</h2><ul><li>One</li></ul>',
     );
   });
 

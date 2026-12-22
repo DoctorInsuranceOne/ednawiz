@@ -212,7 +212,22 @@ export function withHeader(html: string, which: 'row' | 'column', on: boolean): 
 
 /** What a table made elsewhere may hold to be written in here. Any other is kept whole. */
 const NOT_WRITTEN =
-  'table, caption, img, picture, svg, video, audio, iframe, object, embed, canvas, hr, pre, div, section';
+  'table, caption, svg, video, audio, iframe, object, embed, canvas, hr, pre, div, section';
+/** A picture in a cell, with what may be around it: its other files, its caption and its link. */
+const OF_A_PICTURE = 'img, picture, source, figure, figcaption';
+
+/**
+ * True for what a cell cannot be written with. A picture can: it is kept as a picture in a text is, with
+ * its address, what it shows, its width, its place, its link, its other files and its caption.
+ */
+function staysWhole(table: HTMLTableElement): boolean {
+  return Array.from(table.querySelectorAll(`${NOT_WRITTEN}, [id], [class]`)).some((each) => {
+    if (each.matches(NOT_WRITTEN)) return true;
+    const aroundOne =
+      each.tagName === 'A' && !!each.querySelector('img') && !each.textContent?.trim();
+    return !each.matches(OF_A_PICTURE) && !aroundOne;
+  });
+}
 
 /** A table that is taken, with the looks that go on the `div` around it. */
 export interface TableRead {
@@ -236,7 +251,7 @@ export function readTable(
     finishTable(table, readWidths(table));
     return { html: table.outerHTML, style: {} };
   }
-  if (element.querySelector(`${NOT_WRITTEN}, [id], [class]`) || element.id || element.className) {
+  if (staysWhole(element) || element.id || element.className) {
     return null;
   }
   const cells = Array.from(element.querySelectorAll<Cell>('td, th'));

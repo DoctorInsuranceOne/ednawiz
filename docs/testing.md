@@ -80,7 +80,9 @@ What `use` takes as its value, by the kind of the tool:
 | An action of a form | `use('findReplace.all', { find: 'tea', with: 'coffee' })`: the tool's id, a dot and the action's id |
 
 `cleanText(profile, html)`, from `ednawiz/rich-text`, is the short way when all a test asks is what a profile
-keeps. See [Showing the HTML](rich-text.md#the-cleaner-by-itself-cleantextprofile-html).
+keeps. See [Showing the HTML](rich-text.md#the-cleaner-by-itself-cleantextprofile-html). For a page,
+`await cleanPage(page, setup)`, from `ednawiz/builder`, says what the builder keeps of it: see
+[Safety](safety.md#a-page-cleanpagepage-setup). Both run in a jsdom test as they are.
 
 ## A screen that holds an editor
 

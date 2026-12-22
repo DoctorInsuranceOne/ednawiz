@@ -1,4 +1,5 @@
 import { type Style, parseStyle, writeStyle } from './css';
+import { FILES, readPicture } from './files';
 import type { Part, Stage } from './stage';
 
 /*
@@ -27,6 +28,7 @@ const OF_THE_PICTURE = new Set([
   'height',
   'loading',
   'decoding',
+  FILES,
 ]);
 
 /** Puts a link on a picture, or takes it away when there is no address. */
@@ -89,8 +91,12 @@ export function readPictureLink(link: HTMLElement, plain: boolean): LinkedPictur
       node.nodeType !== Node.COMMENT_NODE &&
       (node.textContent?.trim() || node.nodeName !== '#text'),
   );
-  const [picture] = nodes as HTMLElement[];
-  if (link.tagName !== 'A' || nodes.length !== 1 || picture!.tagName !== 'IMG') return null;
+  const [only] = nodes as HTMLElement[];
+  if (link.tagName !== 'A' || nodes.length !== 1) return null;
+  // The picture may be kept in several files: then the link is around its `<picture>`.
+  const several = readPicture(only!);
+  const picture = several ? several.image : only;
+  if (picture!.tagName !== 'IMG') return null;
   const named = (element: HTMLElement, but: string[]) =>
     Object.fromEntries(
       Array.from(element.attributes, ({ name, value }) => [name, value] as const).filter(
@@ -100,6 +106,7 @@ export function readPictureLink(link: HTMLElement, plain: boolean): LinkedPictur
   const style = parseStyle(picture!.getAttribute('style') ?? '');
   const attributes = {
     ...named(picture!, ['style', 'class']),
+    ...(several?.files ? { [FILES]: several.files } : {}),
     ...named(link, ['style', 'class']),
   };
   if (Object.entries(FILLS).every(([name, value]) => style[name] === value)) {

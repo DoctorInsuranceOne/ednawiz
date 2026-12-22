@@ -1,8 +1,10 @@
 import { ɵcompleteAddress as completeAddress, ɵusualLinks as usualLinks } from 'ednawiz';
 import type { EdnaOption } from 'ednawiz/rich-text';
+import { addCaption, captionOf, dropCaption } from './caption';
 import { readShares, writeShares } from './columns';
 import { short } from './css';
 import { ENTERS, ENTER_OPTIONS, enterOf } from './enters';
+import { setFiles } from './files';
 import { isFree, placeOf, put } from './free';
 import { TRACKS, setColumns, sideBySide } from './layout';
 import { dropLook, hasOwnLook, lookOf, looksOf, makeLook, setLook, updateLook } from './looks';
@@ -41,6 +43,8 @@ export interface Setting {
   read?(stage: Stage, component: Part): string;
   /** Answers with a label key when the value cannot be used. */
   write?(stage: Stage, component: Part, value: string): string | undefined;
+  /** What it made that is written in next, such as a new caption. */
+  next?(stage: Stage, component: Part): Part | null;
 }
 
 export type SettingGroup =
@@ -170,7 +174,9 @@ export function settingsOf(setup: EdnaBuilderSetup): readonly Setting[] {
       label: 'Kind',
       group: 'content',
       control: 'choice',
-      fits: is('line'),
+      // A caption is a line too, and stays what it is.
+      fits: (stage, component) =>
+        is('line')(stage, component) && /^(h[1-6]|p)$/.test(String(component.get('tagName'))),
       options: [
         { value: 'h1', label: 'Heading 1' },
         { value: 'h2', label: 'Heading 2' },
@@ -193,6 +199,9 @@ export function settingsOf(setup: EdnaBuilderSetup): readonly Setting[] {
       read: (_stage, component) => attribute(component, 'src'),
       write: (_stage, component, value) => {
         setAttribute(component, 'src', value.trim());
+        // Its other files and sizes were those of the picture before. A browser would go on showing them.
+        component.removeAttributes(['srcset', 'sizes']);
+        setFiles(component, []);
         return undefined;
       },
     },
@@ -206,6 +215,23 @@ export function settingsOf(setup: EdnaBuilderSetup): readonly Setting[] {
       write: (_stage, component, value) => {
         component.addAttributes({ alt: value.trim() });
         return undefined;
+      },
+    },
+    {
+      id: 'caption',
+      label: 'Caption under it',
+      group: 'content',
+      control: 'switch',
+      fits: is('picture'),
+      read: (stage, component) => (captionOf(stage, component) ? 'yes' : ''),
+      write: (stage, component, value) => {
+        if (value) addCaption(stage, component);
+        else dropCaption(stage, component);
+        return undefined;
+      },
+      next: (stage, component) => {
+        const caption = captionOf(stage, component);
+        return caption && !stage.html(caption) ? caption : null;
       },
     },
     {

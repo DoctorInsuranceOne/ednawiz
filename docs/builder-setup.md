@@ -29,6 +29,8 @@ export const SETUP = pageSetup({
 | `colors` | A list of `#rrggbb` | Fifteen colours. Any other colour is one press further |
 | `links` | `(href: string) => boolean` | `http`, `https`, `mailto`, `tel`, and addresses that start with `#`, `/` or `.` |
 | `webFonts` | `EdnaWebFont[]` | None. See [Fonts that are loaded with the page](#fonts-that-are-loaded-with-the-page) |
+| `siteCss` | `string` | None. The CSS of the site the pages are shown on. See [The styles of your site](#the-styles-of-your-site-sitecss) |
+| `siteClass` | `string` | None. The class of the element your site shows a page in |
 
 Notes:
 
@@ -102,12 +104,16 @@ Write the styles on the elements (`style="…"`). Then:
 | A `<div>` with `display: grid` and more than one child | Columns: one column for each child |
 | A `<div>` with nothing in it but paragraphs, headings and lists | One text |
 | An `<h1>` to `<h6>` or a `<p>` by itself, with only words in it | A heading |
+| Paragraphs, headings, lists and quotes that follow each other | One text. A paragraph or a heading that has an `id`, a class or a style a text does not keep stays a heading by itself. `text-align`, `line-height` and `margin-left` are kept |
 | A `<ul>`, `<ol>`, `<blockquote>` or `<pre>` by itself | One text |
 | An `<a>` with only words in it | A button |
 | An `<img>`, also inside an `<a>` with nothing else in it | A picture, with its link |
+| A `<picture>` with one `<img>` and its `<source>` elements | A picture, which keeps its other files |
+| A `<p>` with nothing in it but a picture | That picture. `text-align: center` or `right` on the paragraph becomes the place of the picture |
+| A `<figcaption>` | A caption: a line of words, or a text when it holds paragraphs |
 | An `<hr>` | A line |
 | An empty `<div>` with a `height` and no other style | A space |
-| A `<table>`, also alone in a `<div>` | A table. One with pictures, other tables or classes in it is kept whole |
+| A `<table>`, also alone in a `<div>` | A table. Its cells may hold pictures. One with other tables, videos, boxes or classes in it is kept whole |
 | A `<div data-edna="…">` | An element of your own |
 | Any other `<div>`, `<figure>` or `<a>` | A box, with what is in it read the same way |
 | Anything else (`<video>`, `<svg>` …) | HTML, kept as it is |
@@ -151,6 +157,33 @@ export const SETUP = pageSetup({
 - An address within the site (`/fonts/inter.woff2`) works where the page is shown on your site. For a page that
   is shown elsewhere, give whole addresses, and let that site load them (CORS, and `font-src` in a
   Content-Security-Policy).
+
+## The styles of your site: `siteCss`
+
+A page that is shown on a site with a stylesheet of its own, as the entries of a blog are, looks there as the
+site says: its letters, its colours, how its headings, links, lists and quotes look. Give the builder that CSS,
+and the page is built with it:
+
+```ts
+protected readonly setup = pageSetup({
+  siteCss: SITE_CSS,        // the text of your stylesheet, or of the part of it that is about pages
+  siteClass: 'entry-body',  // what your site puts a page in: <div class="entry-body">…</div>
+});
+```
+
+- **It is no part of what the builder gives back.** `css` holds what the page itself says and nothing of the
+  site: the site has its styles already, once, and not a copy with every page. Show the page where they are.
+- **`siteClass`** is for the rules that go by what is around the page (`.entry-body h2 { … }`). In the builder
+  the page stands in something with that class. Several classes are given with spaces between them.
+- **What the page says wins over the site**, as it does where the page is shown: a colour somebody gives a
+  heading in the builder is written in the page's own CSS, by the id of that heading.
+- **A new page gets no letters of its own.** Without `siteCss`, a page that says nothing about its letters gets
+  a plain font. With it, the site says what they are.
+- **HTML that is opened is read with it**: what your stylesheet puts side by side (`display: grid`) is columns
+  in the builder.
+- It is your app's own CSS, and is used as it is: nothing is taken out of it. A rule for `body` holds for the
+  page as a whole, and the fonts it loads with `@font-face` are loaded in the builder too.
+- It is read once, when the builder starts, as all of `setup` is.
 
 ## Video and form
 

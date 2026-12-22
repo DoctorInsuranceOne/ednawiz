@@ -21,17 +21,38 @@
 }
 
 /*
- * The tools for a text take the place of the others. In a row of their own they would push the page down,
- * and the second press of a double press would land on something else.
+ * The tools for a text take the place of the others, and all of them show: where one row is not enough
+ * they stand in two or more, over the top of the page. In rows of their own they would push the page down,
+ * and a press that follows the one that started the writing would land on something else.
  */
 .edna-builder__text {
   position: absolute;
-  z-index: 2;
-  inset: 0;
-  display: flex;
-  align-items: center;
+  z-index: 5;
+  inset: 0 0 auto;
+  box-sizing: border-box;
+  min-height: 100%;
   border-bottom: 1px solid var(--_border);
   background: var(--_bar);
+}
+
+.edna-builder__text--over {
+  box-shadow: 0 6px 14px rgb(16 24 40 / 16%);
+}
+
+/* For a moment after a text is opened: the second press of a double press goes to the page under them. */
+.edna-builder__text--fresh {
+  pointer-events: none;
+}
+
+/* The bar of the page shows all of its tools too, in two rows where one is not enough. */
+.edna-builder__top > .edna-bar {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.edna-builder__text-tools {
+  display: flex;
+  align-items: flex-start;
 }
 
 .edna-builder__text edna-text-toolbar {
@@ -39,20 +60,25 @@
   min-width: 0;
 }
 
+/* Never one row that slides sideways, however narrow: tools nobody sees are tools nobody uses. */
 .edna-builder__text .edna-bar {
-  flex-wrap: nowrap;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  overflow: visible;
   border-bottom: 0;
-  scrollbar-width: none;
 }
 
 .edna-builder__text .edna-bar__group {
   flex: none;
 }
 
-.edna-builder__text > .edna-button {
+.edna-builder__text-tools > .edna-button {
   flex: none;
-  margin-inline: 6px;
+  margin: 5px 6px 0;
+}
+
+.edna-builder__text .edna-builder__problem {
+  border-top: 1px solid var(--_border);
+  border-bottom: 0;
 }
 
 .edna-builder__notice {
@@ -239,6 +265,55 @@
 .edna-builder__page #gjs-tools,
 .edna-builder__page .gjs-cv-canvas > div:not(.gjs-cv-canvas__frames) {
   display: none !important;
+}
+
+/* Finding words on the whole page: a small panel in a corner of the page, as a browser has one. */
+.edna-find {
+  position: absolute;
+  z-index: 4;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-sizing: border-box;
+  width: min(340px, calc(100% - 16px));
+  padding: 8px;
+  border: 1px solid var(--_border);
+  border-radius: var(--_radius);
+  background: var(--_surface);
+  box-shadow: var(--_shadow);
+}
+
+.edna-find__row {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.edna-find .edna-input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+}
+
+.edna-find .edna-button {
+  flex: none;
+}
+
+.edna-find__count {
+  flex: none;
+  min-width: 40px;
+  color: var(--_muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.edna-find__said {
+  margin: 0;
+  color: var(--_muted);
+  font-size: 12px;
 }
 
 /* What is drawn over the page. */
@@ -475,6 +550,13 @@
   padding: 7px 9px;
   border-radius: calc(var(--_radius) * 0.75);
   background: color-mix(in srgb, #f59e0b 18%, var(--_surface));
+}
+
+.edna-settings__more {
+  margin: 0;
+  color: var(--_muted);
+  font-size: 12px;
+  line-height: 1.35;
 }
 
 .edna-settings__group {

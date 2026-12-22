@@ -122,7 +122,12 @@ describe('a table on the page', () => {
 
   it.each([
     ['holds another table', `<table><tr><td>${PLAIN}</td></tr></table>`],
-    ['holds a picture', '<table><tr><td><img src="a.png"></td></tr></table>'],
+    ['holds a video', '<table><tr><td><video src="a.mp4"></video></td></tr></table>'],
+    ['holds a box', '<table><tr><td><div><img src="a.png"></div></td></tr></table>'],
+    [
+      'holds a link with a name of its own',
+      '<table><tr><td><a class="go" href="/x">x</a></td></tr></table>',
+    ],
     ['has classes of its own', '<table class="prices"><tr><td>1</td></tr></table>'],
     [
       'has cells that look different',
@@ -132,6 +137,62 @@ describe('a table on the page', () => {
     const { kind, stage } = read(html);
     expect(kind).toBe('other');
     expect(stage.save().html).toContain(tableOf(html)!.innerHTML);
+  });
+});
+
+describe('a table with pictures in its cells', () => {
+  const read = (html: string) => {
+    const stage = buildPage(`<section><div id="in">${html}</div></section>`);
+    const [part] = stage.inner(stage.byId('in'));
+    return { stage, part: part!, kind: stage.kind(part!) };
+  };
+  const PICTURES =
+    '<table><tbody><tr><th>Flower</th><th>Picture</th></tr>' +
+    '<tr><td>Tulip</td><td><img class="thumb" id="t" src="tulip.jpg" alt="A tulip" width="120"></td></tr>' +
+    '<tr><td>Rose</td><td><a class="more" href="https://example.com/rose"><picture><source srcset="rose.avif" type="image/avif"><img src="rose.jpg" alt="A rose"></picture></a></td></tr>' +
+    '<tr><td>Iris</td><td><figure><img src="iris.jpg" alt="An iris"><figcaption>In May</figcaption></figure></td></tr>' +
+    '</tbody></table>';
+
+  it('is a table to write in, with its pictures where they were', () => {
+    const { kind, stage, part } = read(PICTURES);
+    expect(kind).toBe('table');
+    const table = tableOf(stage.html(part))!;
+    expect(cells(stage.html(part))).toEqual(['*Flower|*Picture', 'Tulip|', 'Rose|', 'Iris|In May']);
+    expect(Array.from(table.querySelectorAll('img'), (each) => each.getAttribute('src'))).toEqual([
+      'tulip.jpg',
+      'rose.jpg',
+      'iris.jpg',
+    ]);
+    expect(stage.save().html).toContain('<source srcset="rose.avif" type="image/avif">');
+  });
+
+  it('keeps each picture when the table is written in', () => {
+    const { stage, part } = read(PICTURES);
+    const element = document.createElement('div');
+    document.body.append(element);
+    const editor = startText({
+      element,
+      mount: true,
+      profile: tableProfile(pageSetup().text),
+      html: tableToWrite(stage.html(part), null),
+      table: true,
+      label: () => 'Table',
+      words: () => ({}),
+      problem: () => undefined,
+      changed: () => undefined,
+      moved: () => undefined,
+    });
+    const written = tableOf(textHtml(editor))!;
+    editor.destroy();
+    element.remove();
+    const [tulip, rose, iris] = Array.from(written.querySelectorAll('img'));
+    expect(tulip!.getAttribute('alt')).toBe('A tulip');
+    expect(tulip!.getAttribute('width')).toBe('120');
+    expect(rose!.closest('a')!.getAttribute('href')).toBe('https://example.com/rose');
+    expect(rose!.closest('picture')!.querySelector('source')!.getAttribute('type')).toBe(
+      'image/avif',
+    );
+    expect(iris!.closest('figure')!.querySelector('figcaption')!.textContent).toBe('In May');
   });
 });
 

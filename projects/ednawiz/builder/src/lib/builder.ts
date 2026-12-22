@@ -32,6 +32,7 @@ import {
 import type { EdnaBlock } from './blocks';
 import { type EdnaElement, Elements, elementCss } from './elements';
 import { startStage } from './engine';
+import { EdnaBuilderFind } from './find-panel';
 import { Hand } from './hand';
 import { WORDS, type Word } from './labels';
 import { EdnaBuilderLayers } from './layers';
@@ -48,6 +49,9 @@ import { WRITTEN } from './things';
 import { type Typing, isLine, startTyping } from './typing';
 import { View } from './view';
 
+/** As long as the second press of a double press may take, in milliseconds. */
+const DOUBLE_PRESS = 500;
+
 /** Something in the list of blocks: a block, or an element of the app's own. */
 type Offered = Omit<EdnaBlock, 'html'> & { readonly html?: string; readonly element?: EdnaElement };
 
@@ -63,6 +67,7 @@ type Offered = Omit<EdnaBlock, 'html'> & { readonly html?: string; readonly elem
   selector: 'edna-builder',
   imports: [
     EdnaBar,
+    EdnaBuilderFind,
     EdnaBuilderLayers,
     EdnaBuilderOver,
     EdnaBuilderSettings,
@@ -107,6 +112,16 @@ export class EdnaBuilder {
   protected readonly failed = signal(false);
   /** The page that is open was put together again from its HTML, though it came with a project. */
   protected readonly rebuilt = signal(false);
+  /** Words are being looked for on the whole page. */
+  protected readonly finding = signal(false);
+  /** How far the tools for a text reach over the page, in pixels. Nothing when they fit in the bar. */
+  protected readonly reach = signal(0);
+  /**
+   * True for a moment after a text is opened. A press on a text that is selected already opens it, and may
+   * be the first press of two: the second one belongs to the page, where the person aimed it. Until then
+   * the tools take no press and the page stays where it is.
+   */
+  protected readonly fresh = signal(false);
 
   protected readonly used = computed(() => this.setup() ?? pageSetup());
   private readonly config = inject(EDNAWIZ_CONFIG);
@@ -120,6 +135,7 @@ export class EdnaBuilder {
     const stage = this.stage();
     const kind = stage ? stage.kind(component) : 'other';
     if (kind === 'line' && component.get('tagName') === 'p') return this.word('page.kind.text');
+    if (component.get('tagName') === 'figcaption') return this.word('page.kind.caption');
     const element = stage?.elements.of(component);
     if (element) return this.say()(`page.block.${element.id}`, element.label);
     return this.word(`page.kind.${kind}`);
@@ -147,6 +163,8 @@ export class EdnaBuilder {
   });
 
   private readonly settings = viewChild(EdnaBuilderSettings);
+  private readonly writing = viewChild<ElementRef<HTMLElement>>('writing');
+  private readonly finder = viewChild(EdnaBuilderFind);
   private readonly room = viewChild.required<ElementRef<HTMLElement>>('room');
   private readonly frame = viewChild.required<ElementRef<HTMLElement>>('frame');
   private readonly space = signal({ width: 0, height: 0 });
@@ -192,6 +210,26 @@ export class EdnaBuilder {
       this.fitted();
       untracked(() => queueMicrotask(() => this.moved()));
     });
+    effect((onCleanup) => {
+      // The tools for a text may need more rows than the bar has: see `uncover`.
+      const bar = this.writing()?.nativeElement;
+      if (!bar) {
+        untracked(() => this.giveBack());
+        return;
+      }
+      // The press that opened the text may be the first of two: see `fresh`.
+      untracked(() => this.fresh.set(true));
+      const settle = setTimeout(() => {
+        this.fresh.set(false);
+        this.uncover(bar);
+      }, DOUBLE_PRESS);
+      onCleanup(() => clearTimeout(settle));
+      if (typeof ResizeObserver === 'undefined') return;
+      // In the next frame: moving the page while sizes are being told makes the browser complain.
+      const watch = new ResizeObserver(() => requestAnimationFrame(() => this.uncover(bar)));
+      watch.observe(bar);
+      onCleanup(() => watch.disconnect());
+    });
     this.ended.onDestroy(() => {
       this.typing()?.editor.destroy();
       this.destroyed = true;
@@ -212,7 +250,9 @@ export class EdnaBuilder {
         this.frame().nativeElement,
         setup.widths,
         this.word('page.empty'),
+        this.word('page.captionHere'),
         fontCss(setup.webFonts ?? []) + elementCss(setup.elements),
+        { css: setup.siteCss, classes: setup.siteClass },
       ),
       loadCleaner(components.map(({ tag }) => tag)),
     ]);
@@ -290,6 +330,10 @@ export class EdnaBuilder {
             this.stopTyping();
             window.focus();
           }
+        } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
+          // The browser's own would look in what is on the screen, the builder's panels among it.
+          event.preventDefault();
+          this.find(true);
         } else if (hand.key(event)) event.preventDefault();
       },
       true,
@@ -306,7 +350,11 @@ export class EdnaBuilder {
     if (known && page.html === known.html && (page.css ?? '') === (known.css ?? '')) return;
     this.known = page;
     this.typing()?.stop();
-    open(this.stage()!, page, this.room().nativeElement.ownerDocument, this.clean);
+    const { siteCss, siteClass } = this.used();
+    open(this.stage()!, page, this.room().nativeElement.ownerDocument, this.clean, {
+      css: siteCss,
+      classes: siteClass,
+    });
     this.problem.set('');
     // It had a project, and the project was not the one of this HTML and CSS: something changed them.
     const from = !page.html ? 'nothing' : projectOf(page) ? 'project' : 'html';
@@ -390,6 +438,48 @@ export class EdnaBuilder {
     this.problem.set('');
   }
 
+  /** The room made at the top of the page for the tools of a text, in the page's own pixels. */
+  private made = 0;
+
+  /**
+   * The tools for a text stand over the top of the page when they need more than one row. What is being
+   * written is kept out from under them: the page is scrolled up as far as it goes, and room is made at
+   * its top for the rest. It happens a moment after the text was opened (see `fresh`), and again only when
+   * the tools change their height.
+   */
+  private uncover(bar: HTMLElement): void {
+    const typing = this.typing();
+    const view = this.view();
+    const element = typing && this.stage()?.element(typing.component);
+    if (!view || !element || !bar.isConnected) return;
+    const room = this.room().nativeElement.getBoundingClientRect();
+    const over = Math.max(0, Math.round(bar.getBoundingClientRect().bottom - room.top));
+    this.reach.set(over);
+    if (!over || this.fresh()) return;
+    const top = view.toScreen(element.getBoundingClientRect()).top - room.top;
+    const hidden = (over + 8 - top) / view.scale();
+    if (hidden <= 0) return;
+    const { window, document } = view;
+    const up = Math.min(window.scrollY, hidden);
+    if (up > 0) window.scrollBy(0, -up);
+    const rest = Math.ceil(hidden - up);
+    if (rest <= 0) return;
+    this.made += rest;
+    document.documentElement.style.paddingTop = `${this.made}px`;
+    this.moved();
+  }
+
+  /** The tools for a text are gone, and so is the room that was made for them. */
+  private giveBack(): void {
+    this.reach.set(0);
+    this.fresh.set(false);
+    if (!this.made) return;
+    this.made = 0;
+    const root = this.view()?.document.documentElement;
+    if (root) root.style.paddingTop = '';
+    this.moved();
+  }
+
   // The bar and the blocks ---------------------------------------------------------------------------
 
   protected word(word: Word): string {
@@ -419,6 +509,14 @@ export class EdnaBuilder {
   protected arrange(at: number): void {
     this.stopTyping();
     this.stage()?.at.set(at);
+  }
+
+  /** Opens or closes what finds words on the whole page. What is being written is put on the page first. */
+  protected find(open = !this.finding()): void {
+    this.stopTyping();
+    if (open && this.finding()) this.finder()?.focus();
+    this.finding.set(open);
+    if (!open) this.view()?.window.focus();
   }
 
   protected toggle(panel: 'blocks' | 'settings'): void {

@@ -97,6 +97,8 @@ Check, by sending them to your own server by hand (not through the editor):
 - A `<script>`, an `onclick` and a `javascript:` link do not come back.
 - What the editor writes does come back: `style` attributes, ids, `class`, `data-edna` and its `data-…`.
 - The CSS of a page is cleaned too.
+- On a Node server, a page goes through [`cleanPage`](safety.md#a-page-cleanpagepage-setup) with the setup your
+  builder has, and a page nobody tampered with comes back as it was sent.
 
 ### 8. Show the result
 
@@ -108,7 +110,8 @@ Check:
 - With server rendering, the text is in the HTML the server sends: it was cleaned there, and shown with `cleaned`.
 - A text shown without the component has an element with `display: flow-root` around it.
 - A page looks as it did in the builder, at a phone's width too. If it does not, your own stylesheet reaches it:
-  show it in a frame, or accept the difference knowingly.
+  give the builder that stylesheet ([`siteCss`](builder-setup.md#the-styles-of-your-site-sitecss)), show the
+  page in a frame, or accept the difference knowingly.
 
 ### 9. Words and looks
 
@@ -137,7 +140,9 @@ Check:
 | A table, a picture or a colour is gone after a text was opened and saved | The profile has no part for it |
 | The shown HTML has no colours, sizes or columns | It went through Angular's `[innerHTML]` cleaner, or the server's cleaner takes `style` and ids off |
 | A page opens, but not exactly as it was built | Its `html` or `css` was changed after the builder wrote them, so the project was left |
-| A page looks different where it is shown | Your own stylesheet reaches it there. The builder draws it in a frame without it |
+| A page looks different where it is shown | Your own stylesheet reaches it there. The builder draws it in a frame without it, unless you give it as `siteCss` |
+| Every page stores a copy of the site's stylesheet | It was given as the page's `css`. Give it to the setup as `siteCss`, and open pages with their own `css` only |
+| A picture kept in several files shows the old one after another was chosen | It has a `srcset` of its own that was set outside the builder. Choose the picture in the builder: that drops it |
 | The phone arrangement does not show in a narrow column | The widths are media queries on the window. Show the page in a frame |
 | The builder is a thin strip, or cut off | It has no height, or the height of what holds it is not set |
 | A part of your own does nothing, or the editor fails to start | Often: Tiptap was imported from `@tiptap/core`, not from `ednawiz/rich-text` |
@@ -162,10 +167,9 @@ So that nobody looks for it:
 - **A server.** Working together needs yours to keep the changes in order; comments need yours to keep them;
   uploads and forms need yours to receive them.
 - **Word lists.** The spelling part checks against the lists your app gives it.
-- **Find and replace, spelling, comments, tracked changes and several people at once across a page.** They are
-  parts of the text editor. In the builder they work inside the text that is being written, when the part is in
-  `setup.text`.
-- **Captions and other formats for a picture of a page.** Those are in the text editor.
+- **Spelling, comments, tracked changes and several people at once across a page.** They are parts of the text
+  editor. In the builder they work inside the text that is being written, when the part is in `setup.text`.
+  Finding and replacing words is the builder's own, across the whole page.
 - **Layouts made for mail programs.** `inlineStyles` writes the looks where they read them, and cannot make them
   lay out what they do not.
 - **Tracking of anything but words.** A change of format, or of what a text is made of, is not marked.

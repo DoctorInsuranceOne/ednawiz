@@ -5,15 +5,16 @@ import { tableCss } from './table';
 import type { EdnaWidth } from './widths';
 
 /** What the page looks like only while it is being built. Nothing of it is in the HTML. */
-function canvasCss(empty: string, own: string): string {
+function canvasCss(empty: string, caption: string, own: string, site: string): string {
   const say = JSON.stringify(empty);
   const kind = (...kinds: string[]) =>
     kinds.map((each) => `[data-gjs-type="edna-${each}"]`).join(',');
   return `
+    html { background: #fff; }
     ${groundCss('body')}
     ${tableCss('body')}
+    ${site}
     ${own}
-    html { background: #fff; }
     body { margin: 0; -webkit-user-select: none; user-select: none; cursor: default; }
     body * { -webkit-user-drag: none; }
     a { cursor: inherit; }
@@ -34,12 +35,16 @@ function canvasCss(empty: string, own: string): string {
       content: ${say};
     }
     :is(${kind('text', 'line', 'button')}):empty { min-width: 1em; min-height: 1.2em; }
+    figcaption:is(${kind('line')}):empty::before { opacity: 0.6; content: ${JSON.stringify(caption)}; }
+    figcaption.ProseMirror:has(> br:only-child)::before { float: left; height: 0; opacity: 0.6; content: ${JSON.stringify(caption)}; pointer-events: none; }
     ${kind('space')} { background: repeating-linear-gradient(135deg, transparent 0 6px, rgb(148 163 184 / 18%) 6px 7px); }
     .ProseMirror { outline: none; -webkit-user-select: text; user-select: text; cursor: text; white-space: pre-wrap; white-space: break-spaces; }
     .ProseMirror [contenteditable="false"] { white-space: normal; }
     .ProseMirror-gapcursor, .ProseMirror-separator { display: none; }
     .selectedCell { box-shadow: inset 0 0 0 100vmax rgb(59 130 246 / 16%); }
     .edna-selection { background: #bfdbfe; }
+    ::highlight(edna-found) { background-color: #fde68a; color: #111827; }
+    ::highlight(edna-found-now) { background-color: #f97316; color: #fff; }
     .edna-picture { width: fit-content; max-width: 100%; }
     .edna-picture__frame { position: relative; line-height: 0; cursor: grab; }
     .edna-picture img { max-width: 100%; height: auto; }
@@ -88,8 +93,12 @@ export async function startStage(
   container: HTMLElement,
   widths: readonly EdnaWidth[],
   empty: string,
+  /** What an empty caption says. */
+  caption: string,
   /** CSS of the app's own for the page, such as that of its elements. */
   css = '',
+  /** The styles of the site the page is shown on, and the classes of what the site shows it in. */
+  site: { readonly css?: string; readonly classes?: string } = {},
 ): Promise<Started> {
   const { init } = await loadEngine();
   const editor = init({
@@ -126,9 +135,14 @@ export async function startStage(
     richTextEditor: { custom: true },
     protectedCss: '',
     baseCss: '',
-    canvasCss: canvasCss(empty, css),
+    canvasCss: canvasCss(empty, caption, css, site.css ?? ''),
     plugins: [teach, (editor: Editor) => editor.Commands.add(NOTHING, { run: () => undefined })],
   });
   await new Promise<void>((resolve) => editor.onReady(() => resolve()));
-  return { stage: new Stage(editor, widths), frame: editor.Canvas.getFrameEl() };
+  const frame = editor.Canvas.getFrameEl();
+  // What is around the page on the site is around it here: the rules that go by it find it.
+  if (site.classes && frame.contentDocument) {
+    frame.contentDocument.documentElement.className = site.classes;
+  }
+  return { stage: new Stage(editor, widths), frame };
 }

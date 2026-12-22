@@ -12,6 +12,8 @@ import {
   markOf,
   neededCss,
 } from './page';
+import { withoutEmptyCaptions } from './caption';
+import { writePictures } from './files';
 import { writeLinks } from './links';
 import { lookOf, lookStyle } from './looks';
 import { type EdnaKind, HOLDERS, type Thing } from './things';
@@ -337,6 +339,8 @@ export class Stage {
     if (classes) holder.className = classes;
     holder.append(...this.inner(root).map((each) => this.written(each, document)));
     writeLinks(holder);
+    writePictures(holder);
+    withoutEmptyCaptions(holder);
     const html = hexColors(holder.outerHTML);
     const own = this.engine.getCss({ avoidProtected: true }) ?? '';
     const css = hexColors(

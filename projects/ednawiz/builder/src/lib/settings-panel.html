@@ -91,6 +91,11 @@
                   (change)="setPicture(setting, box.value)"
                 />
               </label>
+              @if (setting.id === 'picture' && files()) {
+                <p class="edna-settings__more" data-files>
+                  {{ word('page.say.files') }} {{ files() }}
+                </p>
+              }
             </div>
           }
           @case ('action') {

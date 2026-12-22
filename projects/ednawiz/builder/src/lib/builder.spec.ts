@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import type { Editor } from 'ednawiz/rich-text';
 import { EdnaBuilder } from './builder';
 import { type EdnaElement, ednaHtml } from './elements';
 import { builderLabels } from './labels';
@@ -169,7 +170,7 @@ describe('edna-builder', () => {
     editor.commands.insertContent(' and more');
     await settle();
     expect(last().html).toContain('Words and more'); // also before it is finished
-    await press('.edna-builder__text > button');
+    await press('.edna-builder__text .edna-button--main');
     const after = inFrame().getElementById('words')!;
     expect(after.outerHTML).not.toContain('ProseMirror');
     expect(after.textContent).toBe('Words and more');
@@ -265,6 +266,166 @@ describe('edna-builder', () => {
     expect(last().html).toContain(
       '<aside class="note"><img src="/kept/rose.png">Mind the step</aside>',
     );
+  });
+
+  it('takes the other files of a picture that is chosen, and says that it has them', async () => {
+    await start((host) =>
+      host.setup.set(
+        pageSetup({
+          pictures: {
+            library: async () => ({
+              pictures: [
+                {
+                  src: '/kept/rose.jpg',
+                  alt: 'A red rose',
+                  sources: [
+                    { srcset: '/kept/rose.avif', type: 'image/avif' },
+                    { srcset: '/kept/rose.webp', type: 'image/webp' },
+                  ],
+                },
+              ],
+            }),
+          },
+        }),
+      ),
+    );
+    await select('title');
+    await press('[data-block="picture"]');
+    expect(root.querySelector('[data-files]')).toBeNull();
+    await press('[data-setting="picture"] [data-library="open"]');
+    await press('.edna-library__one');
+    expect(last().html).toMatch(
+      /<picture style="display: contents"><source srcset="\/kept\/rose.avif" type="image\/avif"><source srcset="\/kept\/rose.webp" type="image\/webp"><img alt="A red rose" src="\/kept\/rose.jpg"/,
+    );
+    expect(root.querySelector('[data-files]')!.textContent).toContain('AVIF, WEBP');
+    // Another picture by its address has none of them.
+    const box = root.querySelector<HTMLInputElement>('[data-setting="picture"] input[type="url"]')!;
+    box.value = 'https://example.com/tulip.png';
+    box.dispatchEvent(new Event('change'));
+    await settle();
+    expect(last().html).not.toContain('<picture');
+    expect(root.querySelector('[data-files]')).toBeNull();
+  });
+
+  it('gives a picture a caption, and the cursor is in it', async () => {
+    await start((host) =>
+      host.page.set({
+        html: '<section><div id="in"><img id="pic" src="a.png" style="width:50%"></div></section>',
+      }),
+    );
+    await select('pic');
+    const box = () => root.querySelector<HTMLInputElement>('[data-setting="caption"] input')!;
+    expect(box().checked).toBe(false);
+    box().click();
+    await settle();
+    const { typing } = fixture.debugElement.children[0]!.componentInstance as unknown as {
+      typing(): { component: { get(name: string): unknown }; editor: Editor } | null;
+    };
+    expect(typing()!.component.get('tagName')).toBe('figcaption');
+    expect(inFrame().querySelector('figure > img + figcaption.ProseMirror')).not.toBeNull();
+    typing()!.editor.commands.insertContent('A tulip');
+    await settle();
+    await press('.edna-builder__text .edna-button--main');
+    expect(last().html).toMatch(
+      /<figure id="[^"]+"><img id="pic" src="a.png"><figcaption id="[^"]+">A tulip<\/figcaption><\/figure>/,
+    );
+    await select('pic');
+    expect(box().checked).toBe(true);
+    box().click();
+    await settle();
+    expect(last().html).toContain('<div id="in"><img id="pic" src="a.png"></div>');
+    expect(last().css).toMatch(/#pic\{width:50%;?\}/);
+  });
+
+  it('shows what went wrong under the tools for a text, while a text is written', async () => {
+    await start();
+    const inside = fixture.debugElement.children[0]!.componentInstance as unknown as {
+      problem: { set(text: string): void };
+    };
+    await select('words');
+    await press('[data-tool="page.write"]');
+    inside.problem.set('Something went wrong.');
+    await settle();
+    expect(root.querySelectorAll('.edna-builder__problem')).toHaveLength(1);
+    expect(root.querySelector('.edna-builder__text .edna-builder__problem')!.textContent).toBe(
+      'Something went wrong.',
+    );
+    await press('.edna-builder__text .edna-button--main');
+    expect(root.querySelector('.edna-builder__text')).toBeNull();
+  });
+
+  it('builds the page with the styles of the site, which are no part of the page', async () => {
+    await start((host) => {
+      host.setup.set(
+        pageSetup({ siteCss: '.post-body h2 { color: rgb(1, 2, 3); }', siteClass: 'post-body' }),
+      );
+      host.page.set({ html: '<h2 id="title">Title</h2><p>Words</p><p>More words</p>' });
+    });
+    expect(inFrame().documentElement.className).toBe('post-body');
+    expect(
+      Array.from(inFrame().querySelectorAll('style'), (each) => each.textContent).join(''),
+    ).toContain('.post-body h2 { color: rgb(1, 2, 3); }');
+    await press('[data-block="text"]');
+    expect(last().css).not.toContain('rgb(1, 2, 3)');
+    expect(last().css).not.toContain('#010203');
+    // The site says what its letters are: the page gets none of its own.
+    expect(last().css).not.toContain('font-family');
+  });
+
+  it('finds words on the whole page, and writes others in their place', async () => {
+    await start((host) =>
+      host.page.set({
+        html: '<section><div style="display:flex"><h2 id="title">Tulips</h2><p id="words">A tulip is a <b>tu</b>lip.</p><p id="more" class="x">No flower here.</p></div></section>',
+      }),
+    );
+    const type = async (which: string, value: string) => {
+      const box = root.querySelector<HTMLInputElement>(`[data-find="${which}"]`)!;
+      box.value = value;
+      box.dispatchEvent(new Event('input'));
+      await settle();
+    };
+    const count = () => root.querySelector('[data-find="count"]')!.textContent;
+    expect(root.querySelector('edna-builder-find')).toBeNull();
+    await press('[data-tool="find"]');
+    expect(document.activeElement).toBe(root.querySelector('[data-find="words"]'));
+    await type('words', 'tulip');
+    expect(count()).toBe('1 / 3');
+    expect(stage().selected()!.getId()).toBe('title');
+    await press('[data-find="next"]');
+    expect(count()).toBe('2 / 3');
+    expect(stage().selected()!.getId()).toBe('words');
+    await press('[data-find="previous"]');
+    await press('[data-find="previous"]');
+    expect(count()).toBe('3 / 3');
+
+    await type('by', 'rose');
+    await press('[data-find="one"]');
+    expect(last().html).toContain('<p id="words">A tulip is a <b>rose</b>.</p>');
+    expect(count()).toBe('2 / 2');
+    await press('[data-find="all"]');
+    expect(last().html).toContain(
+      '<h2 id="title">roses</h2><p id="words">A rose is a <b>rose</b>.</p>',
+    );
+    expect(root.querySelector('[data-find="said"]')!.textContent).toBe('Places changed: 2');
+    expect(count()).toBe('0');
+    await press('[data-tool="undo"]');
+    expect(last().html).toContain(
+      '<h2 id="title">Tulips</h2><p id="words">A tulip is a <b>rose</b>.</p>',
+    );
+    expect(root.querySelector('[data-find="said"]')).toBeNull(); // it is no longer so
+
+    await type('words', 'daisy');
+    expect(root.querySelector('[data-find="said"]')!.textContent).toBe(
+      'These words are not on the page.',
+    );
+    await press('[data-find="close"]');
+    expect(root.querySelector('edna-builder-find')).toBeNull();
+    // Its key, on the page.
+    inFrame().body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, bubbles: true, cancelable: true }),
+    );
+    await settle();
+    expect(root.querySelector('edna-builder-find')).not.toBeNull();
   });
 
   it('offers no pictures of the app when it has none', async () => {

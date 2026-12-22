@@ -183,6 +183,25 @@ export class Elements {
     }
   }
 
+  /**
+   * For HTML that went through the cleaner, with no page open: draws again the elements that are EdnaWiz's
+   * own. What they are made of, such as a form, does not pass the cleaner, and is made here from their
+   * settings alone, as it is when a page is opened.
+   */
+  redraw(page: Element): void {
+    for (const each of Array.from(page.querySelectorAll(`[${ELEMENT}]`))) {
+      const element = this.byId.get(each.getAttribute(ELEMENT) ?? '');
+      if (!element || !(element as { [OURS]?: boolean })[OURS] || !page.contains(each)) continue;
+      const values = Object.fromEntries(
+        element.settings.map(({ name, value = '' }) => [
+          name,
+          each.getAttribute(attributeOf(name)) ?? value,
+        ]),
+      );
+      each.innerHTML = this.html(element, values);
+    }
+  }
+
   /** The CSS a page needs for the elements it has. */
   cssFor(page: Element): string {
     return elementCss(this.list.filter(({ id }) => page.querySelector(`[${ELEMENT}="${id}"]`)));

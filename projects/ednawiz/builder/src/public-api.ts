@@ -2,6 +2,7 @@
  * ednawiz/builder: a page builder that gives back HTML and CSS.
  */
 export { EdnaBuilder } from './lib/builder';
+export { cleanPage } from './lib/clean-page';
 export { type EdnaBuilderSetup, pageSetup } from './lib/setup';
 export type { EdnaPage, EdnaWebFont } from './lib/page';
 export type { EdnaBlock } from './lib/blocks';
